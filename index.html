@@ -131,7 +131,7 @@ details.card summary{outline:none}
 .pt-pt{padding:8px 0;border-top:1px solid #2f2f38}.pt-pt:first-of-type{border-top:0}.pt-pt.res{opacity:.65}
 .pt-rp{margin:6px 0 0 12px;padding:6px 10px;border-left:2px solid #4a4a55}.pt-rp.me{border-left-color:#a63bc4}
 .pt-tl{margin-top:14px;color:var(--mu)}.pt-tl summary{cursor:pointer;outline:none}.pt-tl>div{display:flex;gap:10px;align-items:center;padding:5px 0;color:var(--tx)}.pt-tl i{width:8px;height:8px;border-radius:50%;background:#a63bc4;flex:none}.pt-tl small{margin-left:auto}
-@media(max-width:820px){
+@media(max-width:900px),(max-height:500px) and (max-width:1000px){
  body{font-size:15px}
  .shell{grid-template-columns:1fr;grid-template-rows:1fr auto;height:100dvh}
  aside{order:2;flex-direction:row;overflow-x:auto;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);gap:2px;align-items:center}
@@ -151,7 +151,10 @@ details.card summary{outline:none}
  .mebar{display:flex!important}
 }
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
-@media(max-width:820px){.g2{grid-template-columns:1fr}}
+@media(max-width:900px),(max-height:500px) and (max-width:1000px){.g2{grid-template-columns:1fr}}
+.nav{scroll-snap-align:start}
+@media(min-width:1700px){main{max-width:1560px;margin-left:auto;margin-right:auto}}
+@media(max-height:500px) and (max-width:1000px){.nav{padding:7px 12px}h1{font-size:18px;margin-bottom:8px}.mebar{margin-bottom:6px}}
 .mebar{display:none;align-items:center;gap:10px;margin-bottom:12px}
 </style>
 </head>
@@ -301,7 +304,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.19.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.19.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
