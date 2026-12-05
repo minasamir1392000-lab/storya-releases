@@ -176,6 +176,13 @@ details.card summary{outline:none}
 .pwrap{position:relative}.pwrap input{padding-right:52px}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:22px;cursor:pointer;color:var(--mu);padding:8px 10px;line-height:1}
 /* v0.22 */
+.pt-grid{display:block}.pt-rail{display:none}
+@media(min-width:1180px){.pt.wide{max-width:1420px}.pt-grid{display:grid;grid-template-columns:250px minmax(0,1fr) 290px;gap:22px;align-items:start}.pt-rail{display:block;position:sticky;top:16px}.pt-rail .pt-box{margin:0 0 14px}}
+.pt-nav{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;font:inherit}.pt-nav:first-of-type{border-top:0;margin-top:6px}.pt-nav:hover .ptn1{color:#c9a8ff}
+.ptn1{display:block;font-size:14px;font-weight:600}.ptn2{display:block;height:5px;background:#34343e;border-radius:3px;margin:6px 0 4px;overflow:hidden}.ptn2 i{display:block;height:100%;background:linear-gradient(90deg,#7c4dff,#c26bff)}
+.pt-gl{display:flex;gap:12px;margin-top:8px}.pt-gl>div{flex:1;background:#1f1f26;border-radius:10px;padding:10px}.pt-gl big{display:block;font-size:26px;font-weight:700}.pt-gl small{color:var(--mu);font-size:12px}
+.pt-how{display:flex;gap:10px;margin-top:12px}.pt-how i{flex:none;width:24px;height:24px;border-radius:50%;background:#5B2BD1;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px}
+.pt-up{padding:8px 0;border-top:1px solid var(--line)}.pt-up:first-of-type{border-top:0}.pt-up small{display:block}
 .sgh{display:flex;align-items:center;gap:10px;margin:22px 0 8px;font-weight:600}.sgh:first-child{margin-top:6px}.sgh b{background:#2c2c36;border-radius:99px;padding:2px 10px;font-size:13px}
 .uc{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:8px 0;background:var(--p2);border:1px solid var(--line);border-radius:12px}.uc.pr{border-color:#ef5b5b66}
 .ucm{flex:1;min-width:0}.uct{font-size:15px}.ucn{margin-top:2px}.ucs{font-size:12.5px;margin-top:3px}.uca{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}.uck{flex:none}
@@ -369,7 +376,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.22.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.22.2',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1081,7 +1088,7 @@ function ordersView(){
     const dl=act&&info.dl?`<span class="${late?'late':''}">⏱ ${fdate(info.dl)} · ${dueTxt(info)}</span>`:o.status==='delivered'?`Delivered ${o.finished_at?fdate(o.finished_at.slice(0,10)):''}`:'';
     const sh=shotTxt(info);
     const chips=(p&&p.hold_reason||!p&&o.hold_reason?' <span class="chip" style="background:#D2652A">On hold</span>':'')+(o.priority&&act?' <span class="chip" style="background:#ef5b5b">Priority</span>':'')+((p?p.amends_n:o.amends_n)?` <span class="chip" style="background:#D2652A">Amends ×${p?p.amends_n:o.amends_n}</span>`:'')+(o.status==='delivered'&&!o.billed&&perms.finance?' <span class="chip" style="background:#7FAB3D">To bill</span>':'')+(perms.finance&&!p?' <span class="mu" style="font-size:12px">'+money(price(o))+'</span>':'');
-    return `<div class="uc${o.priority&&act?' pr':''}"><div class="uck">${chk('orders',o.id)}</div><span class="avs">${e?av(e,34):''}</span><div class="ucm"><div class="uct"><b>${esc(label)}</b>${chips}</div><div class="ucn"><button class="lnk" data-a="openOrder" data-id="${o.id}">${wd?wd+' ':''}${esc(ctitle(o))} · ${esc(cname(o.client_id))}</button>${wd||!mgr?'':` <input type="date" class="wdin" data-wd="${o.id}" title="Set the wedding date">`}</div><div class="mu ucs">${esc(ename(eid))}${fin?' · '+esc(fin):''}${dl?' · '+dl:''}${sh?' · '+esc(sh):''}${revTxt(p?'part':'order',p?p.id:o.id)?' · '+revTxt(p?'part':'order',p?p.id:o.id):''}</div>${act?stageBar(stg):''}</div><div class="uca">${pa}${pr}${del}</div></div>`;
+    return `<div class="uc${o.priority&&act?' pr':''}"><div class="uck">${chk('orders',o.id)}</div><span class="avs">${e?av(e,34):''}</span><div class="ucm"><div class="uct"><b>${esc(label)}</b>${chips}</div><div class="ucn"><button class="lnk" data-a="openOrder" data-id="${o.id}">${wd?wd+' ':''}${esc(ctitle(o))} · ${esc(cname(o.client_id))}</button>${wd||!mgr?'':` <input type="date" class="wdin" data-wd="${o.id}" title="Set the wedding date">`}</div><div class="mu ucs">${esc(ename(eid))}${fin?' · '+esc(fin):''}${dl?' · '+dl:''}${mgr&&act?` <input type="date" class="wdin" data-dl="${o.id}" value="${o.deadline||''}" title="${o.deadline?'Our deadline (tap to change)':'Set our deadline for the editors'}">`:''}${sh?' · '+esc(sh):''}${revTxt(p?'part':'order',p?p.id:o.id)?' · '+revTxt(p?'part':'order',p?p.id:o.id):''}</div>${act?stageBar(stg):''}</div><div class="uca">${pa}${pr}${del}</div></div>`;
   };
   const units=[];
   list.forEach(o=>{const ps=psOf(o);if(o.status==='active'&&ps.length)ps.forEach(p=>units.push({o,p,g:p.done?7:p.stage}));else units.push({o,p:null,g:o.status==='active'?o.stage:'x'})});
@@ -1908,7 +1915,7 @@ function portalOrder(o){
     const form=done?`<div class="pt-box need" style="margin-top:12px"><b>Need a change?</b><div class="mu" style="font-size:12px;margin:4px 0 8px">Tell us what to change and the team starts right away.</div>${ps.length>1?`<select id="cap${o.id}" style="width:100%;margin-bottom:8px">${ps.map(p=>`<option value="${p.id}">${esc(p.label||ILBL(p.item)||'')}</option>`).join('')}</select>`:''}<textarea id="cat${o.id}" rows="3" style="width:100%" placeholder="Write your comments, point by point"></textarea><button class="btn pri" style="margin-top:8px" data-a="cmSend" data-id="${o.id}" data-p="${ps.length===1?ps[0].id:''}">Send my changes</button></div>`:'';
     return (hist?`<div class="pt-box info" style="margin-top:12px"><b>↩ Your change requests</b>${hist}</div>`:'')+form;
   })();
-  return `<div class="pt-card"><div class="pt-top"><div>${ring(pct,done)}</div><div style="flex:1;min-width:200px"><div class="pt-t">${esc(title)}</div><div class="pt-when${late?' late':''}">${esc(when)}${late?' · a little behind, we will keep you posted':''}</div></div></div>
+  return `<div class="pt-card" id="pto${o.id}"><div class="pt-top"><div>${ring(pct,done)}</div><div style="flex:1;min-width:200px"><div class="pt-t">${esc(title)}</div><div class="pt-when${late?' late':''}">${esc(when)}${late?' · a little behind, we will keep you posted':''}</div></div></div>
    ${live}${stat}<div class="pt-steps">${steps}</div>${dls}
    ${need.length?`<div class="pt-box need"><b>📌 We need from you</b>${need.map(n=>`<div>${esc(n.body)}</div>`).join('')}</div>`:''}
    ${ptx}
@@ -1922,10 +1929,18 @@ function portalHtml(){
   const hr=new Date().getHours(),hi=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
   const seen=new Map();act.forEach(o=>[o.editor,...(o.parts||[]).flatMap(p=>[p.editor,p.finals])].forEach(e=>{if(e&&e.name&&!seen.has(e.name))seen.set(e.name,e)}));
   const crew=seen.size?`<div class="pt-crew"><span class="mu">Working on your orders right now</span><div class="row" style="gap:10px;margin-top:8px">${[...seen.values()].map(e=>`<div class="pt-p">${pav(e,38)}<span>${esc(e.name)}</span></div>`).join('')}</div></div>`:'';
-  return `<div class="pt"><div class="pt-head"><div class="brand" style="padding:0"><img src="${LOGO}" alt="">Storya</div><button class="btn sm" data-a="logout">Sign out</button></div>
-   <div class="pt-hello"><h1>${hi}, ${esc(portal.name)}</h1><div class="mu">${act.length?`We are working on ${act.length} order${act.length>1?'s':''} for you right now.`:'Here is where every one of your orders stands.'}</div></div>
+  const nmO=o=>[o.wedding_date?dmy(o.wedding_date):'',o.title].filter(Boolean).join(' ');
+  const nxt=act.map(o=>o.due_date).filter(d=>d&&d>=today()).sort()[0];
+  const feed=os.flatMap(o=>(o.activity||[]).filter(a=>a.at).map(a=>({o,a}))).sort((x,y)=>String(y.a.at).localeCompare(String(x.a.at))).slice(0,6);
+  const lrail=`<div class="pt-rail"><div class="pt-box info"><b>Your orders</b>${os.map(o=>`<button class="pt-nav" data-a="ptGo" data-id="${o.id}"><span class="ptn1">${esc(nmO(o))}</span><span class="ptn2"><i style="width:${pPct(o)}%"></i></span><small class="mu">${o.status==='delivered'?'Delivered ✓':pPct(o)+'% · in progress'}</small></button>`).join('')||'<div class="mu">No orders yet.</div>'}</div>
+   <div class="pt-box info"><b>At a glance</b><div class="pt-gl"><div><big>${act.length}</big><small>in progress</small></div><div><big>${dn.length}</big><small>delivered</small></div></div>${nxt?`<div class="mu" style="font-size:13px;margin-top:8px">Next expected delivery: <b style="color:#fff">${fdate(nxt)}</b></div>`:''}</div></div>`;
+  const right=`<div class="pt-rail"><div class="pt-box info"><b>How we work on your film</b>${[['Footage received','We check and back up everything you sent.'],['Cutting your story','We pick the best moments and build the story.'],['Montage & music','Editing, music and sound come together.'],['Color grading','We give it its final look.'],['Final touches','Last checks, then a full watch of the exported file.'],['Ready to share','You receive your link.']].map((x,i)=>`<div class="pt-how"><i>${i+1}</i><div><b>${x[0]}</b><div class="mu" style="font-size:12px">${x[1]}</div></div></div>`).join('')}</div>
+   <div class="pt-box info"><b>Latest updates</b>${feed.map(f=>`<div class="pt-up"><span>${esc(CL[Math.min(7,f.a.stage||0)])}</span><small class="mu">${esc(nmO(f.o))} · ${agoT(f.a.at)}</small></div>`).join('')||'<div class="mu" style="font-size:13px">Updates will show here.</div>'}</div>
+   <div class="pt-box need"><b>Want something changed?</b><div class="mu" style="font-size:13px;margin-top:4px">Once an order is delivered you will see a "Need a change?" box on its card. Write your comments there and the team starts right away.</div></div></div>`;
+  return `<div class="pt wide"><div class="pt-head"><div class="brand" style="padding:0"><img src="${LOGO}" alt="">Storya</div><button class="btn sm" data-a="logout">Sign out</button></div>
+   <div class="pt-grid">${lrail}<div class="pt-mid"><div class="pt-hello"><h1>${hi}, ${esc(portal.name)}</h1><div class="mu">${act.length?`We are working on ${act.length} order${act.length>1?'s':''} for you right now.`:'Here is where every one of your orders stands.'}</div></div>
    <h3 class="pt-h">In progress · ${act.length}</h3>${act.map(portalOrder).join('')||'<div class="mu">Nothing in progress right now.</div>'}
-   ${dn.length?`<h3 class="pt-h">Delivered · ${dn.length}</h3>${dn.map(portalOrder).join('')}`:''}</div>`;
+   ${dn.length?`<h3 class="pt-h">Delivered · ${dn.length}</h3>${dn.map(portalOrder).join('')}`:''}</div>${right}</div></div>`;
 }
 
 
@@ -2258,6 +2273,7 @@ const A={
   closeOrder(){det=null;files=[];render()},
   // ----- v0.19 actions -----
   // ----- v0.22 actions -----
+  ptGo:t=>{const e=document.getElementById('pto'+t.dataset.id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},
   async asSend(){const i=$('#asi'),v=(i&&i.value||'').trim();if(!v)return;asAdd('u',v);render();const r=await asReply(v);asAdd('a',r);render();const n=$('#asi');if(n)n.focus()},
   async asQ(t){asAdd('u',t.dataset.q);render();const r=await asReply(t.dataset.q);asAdd('a',r);render()},
   async asSave(){const v=($('#asn').value||'').trim();if(!v)return toast('Choose a name first');
@@ -3033,7 +3049,7 @@ const A={
 };
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-a]');if(!t)return;
-  const LOCAL=['tab','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks'];
+  const LOCAL=['tab','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks'];
   if(offline&&!LOCAL.includes(t.dataset.a))return toast('No internet. Only attendance works offline. Try again when you are connected.');
   run(()=>A[t.dataset.a](t));
 });
@@ -3075,6 +3091,8 @@ document.addEventListener('change',ev=>{
   else if(d.pr)run(async()=>{const [tier,item]=d.pr.split('|'),v=parseFloat(ev.target.value);if(!(v>=0))return;const {error}=await sb.from('price_list').upsert({tier,item,price:v},{onConflict:'tier,item'});if(error)return toast('Not allowed');toast('Price saved');await reload()});
   else if(d.fc)run(async()=>{const [id,col]=d.fc.split('|'),raw=ev.target.value,v=raw===''?null:parseFloat(raw);if(col==='amount'&&v===null)return;const {error}=await sb.from('fixed_costs').update({[col]:v}).eq('id',+id);if(error)return toast('Not allowed');toast('Saved');await reload()});
   else if(d.fcon)run(async()=>{await sb.from('fixed_costs').update({active:ev.target.checked}).eq('id',+d.fcon);await reload()});
+  else if(d.dl)run(async()=>{const v=ev.target.value||null,o=orders.find(x=>x.id==d.dl);const {error}=await sb.from('orders').update({deadline:v}).eq('id',o.id);if(error)return toast('Not allowed: '+error.message+' (run SQL 012 first)');
+    if(v){await tell([...new Set(edsOf(o).map(e=>e.id))].filter(x=>x!==me.id),`⏱ New deadline for "${otitle(o)}": ${fdate(v)}. Please plan your work to deliver on time.`);toast('Deadline set. The editors were notified.')}else toast('Deadline cleared');await reload()});
   else if(d.wd)run(async()=>{const v=ev.target.value;if(!v)return;const {error}=await sb.from('orders').update({wedding_date:v}).eq('id',d.wd);if(error)return toast('Not allowed: '+error.message);toast('Wedding date saved');await reload()});
   else if(d.apf){ap[d.apf]=ev.target.value;if(d.apf==='to'||d.apf==='day')ap.time='';const n=$('#apn');if(n)ap.topic=n.value;render()}
   else if(d.amp!==undefined){const t=$('#amd');if(t)am.text=t.value;am.pid=ev.target.value;render()}
