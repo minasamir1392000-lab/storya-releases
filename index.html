@@ -155,6 +155,26 @@ details.card summary{outline:none}
 .nav{scroll-snap-align:start}
 @media(min-width:1700px){main{max-width:1560px;margin-left:auto;margin-right:auto}}
 @media(max-height:500px) and (max-width:1000px){.nav{padding:7px 12px}h1{font-size:18px;margin-bottom:8px}.mebar{margin-bottom:6px}}
+
+@media(max-width:900px),(max-height:500px) and (max-width:1000px){
+ :is(main,.modal) table{min-width:0!important;display:block;width:100%}
+ :is(main,.modal) thead{display:none}
+ :is(main,.modal) tr:first-child:has(th){display:none}
+ :is(main,.modal) tbody,:is(main,.modal) tr{display:block}
+ :is(main,.modal) tr{padding:10px 2px;border-bottom:1px solid var(--line)}
+ :is(main,.modal) tr.sub{margin-left:10px;padding-left:10px;border-left:2px solid var(--line)}
+ :is(main,.modal) td{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:0!important;padding:3px 0!important;width:auto!important;text-align:left!important;max-width:100%}
+ :is(main,.modal) td[data-l]::before{content:attr(data-l);color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.4px;min-width:92px}
+ :is(main,.modal) td:empty{display:none}
+ :is(main,.modal) td[colspan]{display:block}
+ .card{overflow-x:visible}
+ main select,main input:not([type=checkbox]):not([type=radio]),main textarea{max-width:100%}
+ main .row>*{max-width:100%}
+}
+.lbl{display:block;color:var(--mu);font-size:13px;margin:12px 0 5px;text-align:left}
+.login input{font-size:16px;padding:13px 14px;width:100%}
+.pwrap{position:relative}.pwrap input{padding-right:52px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:22px;cursor:pointer;color:var(--mu);padding:8px 10px;line-height:1}
 .mebar{display:none;align-items:center;gap:10px;margin-bottom:12px}
 </style>
 </head>
@@ -175,7 +195,7 @@ const COL=['#6b6b78','#D2652A','#7FAB3D','#3F8EB5','#2F7090','#4F7B2B','#5B2BD1'
 const DEFAULT_TEAM=[['Youssef','youssef','editor'],['Jovany','jovany','editor'],['Caroline','caroline','editor'],['Jessica','jessica','editor'],['Germien','germien','editor'],['Nermien','nermien','editor'],['Karen','karen','editor']];
 let offline=false,bootNote='',lastSave=0,me=null,perms={},roles=[],team=[],clients=[],orders=[],events=[],tab='today',busy=false,shown=null,chan=null,ofilter='active',impSel=new Set(),impInit=false,devices=[],fin=[],finUntil=0,fmonth=new Date().toLocaleDateString('en-CA').slice(0,7),msgs=[],mtab='',ogrp='none',oyear='all',ftab='all',fper='month',fyear=new Date().getFullYear().toString(),lastMsg=0,RP={m:new Date().toLocaleDateString('en-CA').slice(0,7),ev:[],marks:[],ready:false};
 let det=null,files=[],QA=[],qaText='';
-let notes=[],nreps=[],checks=[],tasks=[],tpd=null,ck=null,co=null,tsel=null,ckPass=false;
+let revs=[],rv=null,notes=[],nreps=[],checks=[],tasks=[],tpd=null,ck=null,co=null,tsel=null,ckPass=false;
 const LOGO='icon-192.png';
 let tiers=[],pitems=[],portal=null,plog=[],cnotes=[],tmarks=[];
 const isClient=()=>!!me&&me.role==='client';
@@ -189,7 +209,7 @@ function updBanner(){
 }
 function initUpdates(){
   if(!window.storya||!window.storya.onUpdate)return;
-  window.storya.onUpdate(u=>{updInfo=u;if(me&&!isClient()&&!det&&!cd&&!tpd&&!ck&&!co&&!shown)render()});
+  window.storya.onUpdate(u=>{updInfo=u;if(me&&!isClient()&&!det&&!cd&&!tpd&&!ck&&!co&&!rv&&!shown)render()});
   window.storya.updAsk();
 }
 let SORT={orders:'due',clients:'name',team:'name',fin:'new',pay:'name',dev:'seen',perf:'name',rep:'name',today:'name'},SEL={today:new Set(),orders:new Set(),fin:new Set(),team:new Set(),pay:new Set(),rep:new Set(),abs:new Set(),marks:new Set()},VIS={},oclient='all',oed='all';
@@ -259,7 +279,7 @@ async function loadAll(){
   const F=perms.finance,none=Promise.resolve({data:[]});
   // everything is fetched at the same time instead of one query after another
   const dAgo=new Date(Date.now()-45*864e5).toLocaleDateString('en-CA');
-  const [p,c,o,e,dv,mq,pq,rq,sp,tq,tr,pe,pi,pt,f,pl,fc,sl,ad,tmq,cnr,nq,nrq,ckq,tkq]=await Promise.all([
+  const [p,c,o,e,dv,mq,pq,rq,sp,tq,tr,pe,pi,pt,f,pl,fc,sl,ad,tmq,cnr,nq,nrq,ckq,tkq,rvq]=await Promise.all([
     sb.from('profiles').select('*').order('created_at'),
     sb.from('clients').select('*').order('name'),
     sb.from('orders').select('*').neq('status','cancelled').order('due_date',{ascending:true,nullsFirst:false}),
@@ -281,7 +301,7 @@ async function loadAll(){
     F?sb.from('payroll_adjustments').select('*').order('created_at'):none,
     perms.attendance_all?sb.from('day_marks').select('*').eq('day',today()):none,
     perms.orders_manage?sb.from('client_notes').select('*').order('created_at',{ascending:false}):none,
-    sb.from('order_notes').select('*').order('created_at'),sb.from('note_replies').select('*').order('created_at'),sb.from('part_checklists').select('*'),sb.from('tasks').select('*').gte('day',dAgo).order('day',{ascending:false})]);
+    sb.from('order_notes').select('*').order('created_at'),sb.from('note_replies').select('*').order('created_at'),sb.from('part_checklists').select('*'),sb.from('tasks').select('*').gte('day',dAgo).order('day',{ascending:false}),sb.from('reviews').select('*').order('created_at')]);
   const bad=[p,c,o,e].find(x=>x.error);
   if(bad){
     const net=/fetch|network|load failed|offline/i.test(bad.error.message||'')||!navigator.onLine;
@@ -294,17 +314,17 @@ async function loadAll(){
   team=p.data.filter(x=>x.role!=='client');plog=p.data.filter(x=>x.role==='client');cnotes=cnr.data||[];tmarks=tmq.data||[];clients=c.data;orders=o.data;
   devices=dv.data||[];msgs=mq.data||[];parts=pq.data||[];reqs=rq.data||[];slips=sp.data||[];tg=tq.data||[];trips=tr.data||[];perf=pe.data||[];
   pitems=pi.data||[];rebuildItems();
-  notes=nq.data||[];nreps=nrq.data||[];checks=ckq.data||[];tasks=tkq.data||[];
+  notes=nq.data||[];nreps=nrq.data||[];checks=ckq.data||[];tasks=tkq.data||[];revs=rvq.data||[];
   if(F){tiers=pt.data||[];fin=f.data||[];prices=pl.data||[];fixed=fc.data||[];sal=sl.data||[];adj=ad.data||[]}
   const pend=qget();
   events=[...e.data,...pend.filter(x=>!e.data.some(d=>d.client_uid===x.client_uid))];
   saveCache(e.data);
 }
 // quick fingerprint of what is on screen, so we only redraw when something really changed
-const sig=()=>JSON.stringify([notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
+const sig=()=>JSON.stringify([revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.19.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.20.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -314,7 +334,7 @@ function subscribe(){
     clearTimeout(tm);tm=setTimeout(async()=>{const b=sig();await loadAll();notifyNew();notifyRequests();checkMeetings();checkNoShows();if(sig()!==b)softRender()},800);
   }).subscribe();
 }
-const softRender=()=>{const a=document.activeElement;if(det||cd||tpd||ck||co||(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))return setTimeout(softRender,3000);render()};
+const softRender=()=>{const a=document.activeElement;if(det||cd||tpd||ck||co||rv||(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))return setTimeout(softRender,3000);render()};
 
 // ---------- auth ----------
 const readCache=()=>{try{return JSON.parse(localStorage.getItem('st_cache')||'null')}catch(e){return null}};
@@ -583,7 +603,8 @@ const monthOf=t=>new Date(t).toLocaleDateString('en-CA').slice(0,7);
 function perfRow(uid,m){
   const ev=perf.filter(e=>e.user_id===uid&&monthOf(e.created_at)===m),done=ev.filter(e=>e.kind==='edit_done');
   const ds=done.map(e=>e.meta&&e.meta.days).filter(x=>x!=null&&x!==undefined);
-  return {done:done.length,avg:ds.length?ds.reduce((a,b)=>a+b,0)/ds.length:null,rev:ev.filter(e=>e.kind==='review').length,back:ev.filter(e=>e.kind==='sent_back').length,late:done.filter(e=>e.meta&&e.meta.late).length};
+  const rr=revs.filter(r=>r.editor_id===uid&&monthOf(r.created_at)===m),cm=rr.reduce((a,r)=>a+(r.comments||0),0),tg=new Set(rr.map(r=>(r.part_id||'o')+'-'+r.order_id));
+  return {rounds:rr.length,avgc:rr.length?cm/rr.length:null,avgr:tg.size?rr.length/tg.size:null,done:done.length,avg:ds.length?ds.reduce((a,b)=>a+b,0)/ds.length:null,rev:ev.filter(e=>e.kind==='review').length,back:ev.filter(e=>e.kind==='sent_back').length,late:done.filter(e=>e.meta&&e.meta.late).length};
 }
 function perfCard(uid,title){
   const ms=[0,1,2,3].map(i=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);return d.toLocaleDateString('en-CA').slice(0,7)});
@@ -594,8 +615,8 @@ function perfCard(uid,title){
   const rate=a.rev?Math.round(a.back/a.rev*100)+'% sent back':'—';
   const f=n=>n==null?'—':n.toFixed(1);
   return `<div class="card"><h3>📈 ${esc(title)}</h3><div style="margin-bottom:10px">${trend}${a.rev?` · Review: ${rate}`:''}</div>
-   <table><tr><th>Month</th><th>Deliverables finished</th><th>Avg days (received → coloring done)</th><th>Sent for review</th><th>Sent back</th><th>After due date</th></tr>${rows.map(([m,r])=>`<tr><td>${new Date(m+'-01T00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</td><td>${r.done}</td><td>${f(r.avg)}</td><td>${r.rev}</td><td>${r.back}</td><td>${r.late}</td></tr>`).join('')}</table>
-   ${targetBars(uid)}${typeTable(uid)}${perms.team?targetEditor(uid):''}<div class="mu" style="font-size:12px;margin-top:8px">Working now: ${new Set(activeUnits(uid).map(x=>x.oid)).size} orders in editing · ${finalsLoad(uid)} in Finals</div></div>`;
+   <table><tr><th>Month</th><th>Deliverables finished</th><th>Avg days (received → coloring done)</th><th>Sent for review</th><th>Sent back</th><th>After due date</th><th>Review rounds</th><th>Avg comments per review</th><th>Avg reviews per deliverable</th></tr>${rows.map(([m,r])=>`<tr><td>${new Date(m+'-01T00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</td><td>${r.done}</td><td>${f(r.avg)}</td><td>${r.rev}</td><td>${r.back}</td><td>${r.late}</td><td>${r.rounds}</td><td>${f(r.avgc)}</td><td>${f(r.avgr)}</td></tr>`).join('')}</table>
+   ${reviewTable(uid)}${targetBars(uid)}${typeTable(uid)}${perms.team?targetEditor(uid):''}<div class="mu" style="font-size:12px;margin-top:8px">Working now: ${new Set(activeUnits(uid).map(x=>x.oid)).size} orders in editing · ${finalsLoad(uid)} in Finals</div></div>`;
 }
 
 // ---------- payroll ----------
@@ -834,11 +855,14 @@ function quickAddCard(){
   return `<div class="card"><h3>Quick add</h3><p class="mu" style="margin-top:0">One order per line: Client | Couple | Deliverables | Wedding date (YYYY-MM-DD) | Due date | Editor. Only the first two parts are required. Send a screenshot of your drive to Claude in the chat and paste the lines it gives you here, then edit each order in its details window.</p><textarea id="qa" rows="5" placeholder="Gaby's | Mirna + Mohamed | Film, Teaser | 2026-12-05 | 2026-12-20 | Karen">${esc(qaText)}</textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="qaParse">Preview</button><span class="mu">or</span><input id="qimg" type="file" accept="image/*"><button class="btn pri" data-a="qaImage">Read image</button></div><div class="mu" style="font-size:12px;margin-top:6px">You can also paste a screenshot here with Cmd/Ctrl + V. Storya reads the orders from it and you review them before adding.</div>${prev}</div>`;
 }
 function reviewCard(){
-  if(!perms.orders_manage)return '';
-  const q=orders.filter(o=>o.status==='active'&&o.in_review&&!parts.some(p=>p.order_id===o.id)).map(o=>({k:'order',id:o.id,title:o.title,sub:cname(o.client_id)+' · '+ename(o.editor_id),oid:o.id}));
-  parts.filter(p=>p.in_review&&!p.done).forEach(p=>{const o=orders.find(x=>x.id===p.order_id);if(o&&o.status==='active')q.push({k:'part',id:p.id,title:o.title+' · '+ILBL(p.item),sub:cname(o.client_id)+' · '+ename(p.editor_id),oid:o.id})});
+  const mgr=!!perms.orders_manage,mine=r=>r.reviewer_id?(r.reviewer_id===me.id||mgr):mgr,q=[];
+  orders.filter(o=>o.status==='active'&&o.in_review&&!parts.some(p=>p.order_id===o.id)&&mine(o)).forEach(o=>q.push({k:'order',id:o.id,row:o,o,what:(o.kinds||[]).join(' · ')||'Whole order'}));
+  parts.filter(p=>p.in_review&&!p.done&&mine(p)).forEach(p=>{const o=orders.find(x=>x.id===p.order_id);if(o&&o.status==='active')q.push({k:'part',id:p.id,row:p,o,what:ILBL(p.item)})});
   if(!q.length)return '';
-  return `<div class="card" style="border-color:#5B2BD1"><h3>Waiting for your review · ${q.length}</h3><table>`+q.map(r=>`<tr><td><b>${esc(r.title)}</b><div class="mu" style="font-size:12px">${esc(r.sub)}</div></td><td style="text-align:right;white-space:nowrap"><input id="rn${r.k==='part'?'part':''}${r.id}" placeholder="Note to editor (optional)"> <button class="btn sm" data-a="openOrder" data-id="${r.oid}">Details</button> <button class="btn sm" data-a="${r.k==='part'?'partSendBack':'sendBack'}" data-k="part" data-id="${r.id}">Send back</button> <button class="btn sm pri" data-a="${r.k==='part'?'partApprove':'approve'}" data-id="${r.id}">Approve</button></td></tr>`).join('')+`</table></div>`;
+  return `<div class="card" style="border-color:#5B2BD1"><h3>Waiting for your review · ${q.length}</h3>`+q.map(r=>{
+    const n=revsOf(r.k,r.id).length+1,who=r.row.reviewer_id&&r.row.reviewer_id!==me.id?` · assigned to ${esc(ename(r.row.reviewer_id))}`:'',key=r.k+r.id;
+    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><div><b>${esc(otitle(r.o))}</b> <span class="chip" style="background:#a63bc4">${esc(r.what)}</span><div class="mu" style="font-size:12px">${esc(ename(r.row.editor_id))} · review #${n}${who}${r.row.review_note&&n>1?' · last: '+esc(r.row.review_note):''}</div></div><button class="btn sm" data-a="openOrder" data-id="${r.o.id}">Details</button></div>
+     <div class="row" style="margin-top:10px"><input id="rc${key}" type="number" min="0" inputmode="numeric" placeholder="Number of comments" style="width:170px"><input id="rn${key}" placeholder="Note to the editor (optional)" style="flex:1;min-width:180px"><button class="btn sm" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="changes">Needs changes</button><button class="btn sm pri" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="approved">All good → Coloring</button></div></div>`}).join('')+`</div>`;
 }
 
 async function scanImage(file){
@@ -860,7 +884,7 @@ let inbox=[],lastTab=null;
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5)}catch(e){}}
 function notify(t,b,tabTo){
   inbox.push({id:Date.now()+Math.random(),t,b,tab:tabTo||'today'});if(inbox.length>8)inbox.shift();
-  beep();setTimeout(()=>{if(me&&!shown&&!det&&!cd&&!tpd&&!ck&&!co)render()},50);
+  beep();setTimeout(()=>{if(me&&!shown&&!det&&!cd&&!tpd&&!ck&&!co&&!rv)render()},50);
   if(window.storya)window.storya.notify(t,b);else{try{new Notification(t,{body:b})}catch(e){}}
 }
 let lastBadge=-1;
@@ -925,9 +949,9 @@ function myWorkCard(){
   const mm=today().slice(0,7),doneN=[...orders,...parts].filter(x=>x.editing_by===me.id&&(x.editing_done_at||'').startsWith(mm)).length;
   let h=`<div class="card"><h3>My work <span class="mu" style="font-weight:400;font-size:13px">· editing finished this month: ${doneN}</span></h3>`;
   if(!all.length)h+=`<div class="mu">No orders are assigned to you right now.</div>`;
-  run.forEach((o,i)=>{if(o.brief_ok===false){h+=`<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head(o,'Finals','#5B2BD1')}${roleLine(o,'order')}${briefBlock(o,'order',o)}</div>`;return}h+=`<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head(o,i?'Up next':'Working on',i?'#4a4a55':'#a63bc4')}${info(o)}<div class="row" style="margin-top:10px"><input id="pr${o.id}" placeholder="Pause reason (e.g. waiting for the groom's files)" style="flex:1"><button class="btn sm" data-a="pause" data-id="${o.id}">Pause</button><button class="btn sm pri" data-a="review" data-id="${o.id}">Ready for review</button></div>${o.stage===4?`<div class="row" style="margin-top:8px"><span class="mu">Finished coloring?</span>${colorBtn('order',o.id)}</div>`:''}</div>`});
+  run.forEach((o,i)=>{if(o.brief_ok===false){h+=`<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head(o,'Finals','#5B2BD1')}${roleLine(o,'order')}${briefBlock(o,'order',o)}</div>`;return}h+=`<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head(o,i?'Up next':'Working on',i?'#4a4a55':'#a63bc4')}${info(o)}<div class="row" style="margin-top:10px"><input id="pr${o.id}" placeholder="Pause reason (e.g. waiting for the groom's files)" style="flex:1"><button class="btn sm" data-a="pause" data-id="${o.id}">Pause</button>${o.stage<=3?`<button class="btn sm pri" data-a="rvOpen" data-k="order" data-id="${o.id}">Ready for review</button>`:o.stage===4?colorBtn('order',o.id):o.stage===5?`<button class="btn sm pri" data-a="adv" data-id="${o.id}" data-d="1">Final watch &amp; quality check</button>`:''}</div>${revTxt('order',o.id)?`<div class="mu" style="font-size:12px;margin-top:6px">${revTxt('order',o.id)}</div>`:''}</div>`});
   held.forEach(o=>{h+=`<div style="padding:12px 0;border-top:1px solid var(--line)">${head(o,'On hold','#D2652A')}${info(o)}<div class="row" style="margin-top:8px;justify-content:space-between"><span>Reason: ${esc(o.hold_reason)}</span><button class="btn sm pri" data-a="resume" data-id="${o.id}">Resume</button></div></div>`});
-  rev.forEach(o=>{h+=`<div style="padding:12px 0;border-top:1px solid var(--line)">${head(o,'In review','#5B2BD1')}${info(o)}<div class="mu" style="margin-top:8px">Waiting for the manager to review.${o.review_note?' Last note: '+esc(o.review_note):''}</div></div>`});
+  rev.forEach(o=>{h+=`<div style="padding:12px 0;border-top:1px solid var(--line)">${head(o,'In review','#5B2BD1')}${info(o)}<div class="mu" style="margin-top:8px">Waiting for ${esc(ename(o.reviewer_id)||'the manager')} to review (review #${revsOf('order',o.id).length+1}).${o.review_note?' Last note: '+esc(o.review_note):''}</div></div>`});
   return h+`</div>`;
 }
 function todayTeam(){
@@ -1147,11 +1171,11 @@ function myPartsCard(){
   if(!mine.length)return '';
   return `<div class="card"><h3>My parts (split orders)</h3>`+mine.map((p,i)=>{
     const o=orders.find(x=>x.id===p.order_id);if(!o||o.status!=='active')return '';
-    const head=`<div class="row" style="justify-content:space-between"><div><span class="chip" style="background:#a63bc4">${esc(ILBL(p.item))}</span> <b style="margin-left:8px">${esc(otitle(o))}</b> <span class="mu">· Stage: ${STAGES[p.stage]}${o.due_date?' · Due '+fdate(o.due_date):''}</span></div><button class="btn sm" data-a="openOrder" data-id="${o.id}">Details &amp; files</button></div>${stageBar(p.stage)}${roleLine(p,'part')}${packageLine(p)}${p.review_note?`<div style="margin-top:6px">↩️ Sent back: ${esc(p.review_note)}</div>`:''}`;
+    const head=`<div class="row" style="justify-content:space-between"><div><span class="chip" style="background:#a63bc4">${esc(ILBL(p.item))}</span> <b style="margin-left:8px">${esc(otitle(o))}</b> <span class="mu">· Stage: ${STAGES[p.stage]}${o.due_date?' · Due '+fdate(o.due_date):''}</span></div><button class="btn sm" data-a="openOrder" data-id="${o.id}">Details &amp; files</button></div>${stageBar(p.stage)}${roleLine(p,'part')}${packageLine(p)}${p.review_note?`<div style="margin-top:6px">↩️ Sent back: ${esc(p.review_note)}</div>`:''}${revTxt('part',p.id)?`<div class="mu" style="font-size:12px;margin-top:4px">${revTxt('part',p.id)}</div>`:''}`;
     if(p.brief_ok===false)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}${briefBlock(p,'part',o)}</div>`;
-    if(p.in_review)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}<div class="mu" style="margin-top:8px">Waiting for the manager to review.</div></div>`;
+    if(p.in_review)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}<div class="mu" style="margin-top:8px">Waiting for ${esc(ename(p.reviewer_id)||'the manager')} to review (review #${revsOf('part',p.id).length+1}).</div></div>`;
     if(p.hold_reason)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}<div class="row" style="margin-top:8px;justify-content:space-between"><span><span class="chip" style="background:#D2652A">On hold</span> ${esc(p.hold_reason)}</span><button class="btn sm pri" data-a="partResume" data-id="${p.id}">Resume</button></div></div>`;
-    const next=p.stage===4?colorBtn('part',p.id):p.stage===5?`<button class="btn sm pri" data-a="partReview" data-id="${p.id}">Ready for review</button>`:p.stage>=7?`<button class="btn sm pri" data-a="partDone" data-id="${p.id}">Part finished</button>`:`<button class="btn sm pri" data-a="partAdv" data-id="${p.id}" data-d="1">Next stage</button>`;
+    const next=p.stage===3?`<button class="btn sm pri" data-a="rvOpen" data-k="part" data-id="${p.id}">Ready for review</button>`:p.stage===4?colorBtn('part',p.id):p.stage===5?`<button class="btn sm pri" data-a="partAdv" data-id="${p.id}" data-d="1">Final watch &amp; quality check</button>`:p.stage>=7?`<button class="btn sm pri" data-a="partDone" data-id="${p.id}">Part finished</button>`:`<button class="btn sm pri" data-a="partAdv" data-id="${p.id}" data-d="1">Next stage</button>`;
     return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}<div class="row" style="margin-top:10px"><input id="pp${p.id}" placeholder="Stuck? write why, then Pause" style="flex:1"><button class="btn sm" data-a="partPause" data-id="${p.id}">Pause</button>${next}</div></div>`;
   }).join('')+`</div>`;
 }
@@ -1232,7 +1256,7 @@ const TITLES={today:'Today',orders:'Orders',clients:'Clients',team:'Team',financ
 function render(){
   const app=$('#app');
   if(!me){
-    app.innerHTML=`<form class="login" id="lf"><img src="icon-192.png" alt=""><h2>Storya</h2><input id="lu" placeholder="Username" autocomplete="username"><input id="lp" type="password" inputmode="numeric" placeholder="Secret code" autocomplete="current-password"><button class="btn pri">Sign in</button><div id="lerr" class="err">${esc(bootNote)}</div></form>`;
+    app.innerHTML=`<form class="login" id="lf"><img src="icon-192.png" alt=""><h2>Storya</h2><label class="lbl" for="lu">Username</label><input id="lu" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off"><label class="lbl" for="lp">Secret code</label><div class="pwrap"><input id="lp" type="password" inputmode="numeric" placeholder="Secret code" autocomplete="current-password"><button type="button" class="eye" data-a="pwToggle" aria-label="Show or hide the code" title="Show / hide">👁</button></div><button class="btn pri" style="margin-top:14px">Sign in</button><div id="lerr" class="err">${esc(bootNote)}</div></form>`;
     return;
   }
   if(isClient()){app.innerHTML=portalHtml();return}
@@ -1263,6 +1287,7 @@ function render(){
   if(tpd)modal+=personModal();
   if(ck)modal+=ckModal();
   if(co)modal+=coModal();
+  if(rv)modal+=rvModal();
   const mm=$('main'),keep=mm&&lastTab===tab?mm.scrollTop:0,md=document.querySelector('.modal>div'),mkeep=md?md.scrollTop:0;
   app.innerHTML=`<div class="shell"><aside><div class="brand"><img src="icon-192.png" alt="">Storya</div>
    ${tabs.map(t=>`<button class="nav${tab===t?' on':''}" data-a="tab" data-t="${t}"><i></i>${TITLES[t]}${t==='messages'&&nUnread?` <span class="chip" style="background:#ef5b5b;margin-left:6px">${nUnread}</span>`:''}</button>`).join('')}
@@ -1298,13 +1323,13 @@ const edsOf=o=>{
 // every deliverable with its own editor and stage; when one person does everything it is shown once
 function deliverables(o){
   const ps=parts.filter(p=>p.order_id===o.id),done=o.status==='delivered';
-  const rows=ps.length?ps.map(p=>({lbl:ILBL(p.item),st:p.stage,done:p.done||done,ed:tm(p.editor_id),fin:p.finals_editor_id?tm(p.finals_editor_id):null,from:p.handover_from?tm(p.handover_from):null,rev:p.in_review,hold:p.hold_reason,q:!!(ckOf(o.id,p.id)||{}).export_reviewed}))
-   :((o.kinds||[]).length?o.kinds:['Whole order']).map(k=>({lbl:k,st:o.stage,done,ed:tm(o.editor_id),fin:null,from:o.handover_from?tm(o.handover_from):null,rev:o.in_review,hold:o.hold_reason,q:!!(ckOf(o.id,null)||{}).export_reviewed}));
+  const rows=ps.length?ps.map(p=>({lbl:ILBL(p.item),st:p.stage,done:p.done||done,ed:tm(p.editor_id),fin:p.finals_editor_id?tm(p.finals_editor_id):null,from:p.handover_from?tm(p.handover_from):null,rev:p.in_review,hold:p.hold_reason,q:!!(ckOf(o.id,p.id)||{}).export_reviewed,rv:revTxt('part',p.id)}))
+   :((o.kinds||[]).length?o.kinds:['Whole order']).map(k=>({lbl:k,st:o.stage,done,ed:tm(o.editor_id),fin:null,from:o.handover_from?tm(o.handover_from):null,rev:o.in_review,hold:o.hold_reason,q:!!(ckOf(o.id,null)||{}).export_reviewed,rv:revTxt('order',o.id)}));
   const key=r=>[(r.ed||{}).id,(r.fin||{}).id,(r.from||{}).id].join('|');
   const single=new Set(rows.map(key)).size<=1;
   const who=r=>r.ed?`<span style="display:inline-flex;align-items:center;gap:8px">${av(r.ed,30)}<span><b>${esc(r.ed.name)}</b>${r.from?`<div class="mu" style="font-size:11px">Editing by ${esc(r.from.name)}</div>`:r.fin&&r.st<5?`<div class="mu" style="font-size:11px">Finals: ${esc(r.fin.name)}</div>`:''}</span></span>`:'<span class="mu">Not assigned</span>';
   const head=single&&rows[0]&&rows[0].ed?`<div class="row" style="margin-bottom:12px;gap:12px">${av(rows[0].ed,44)}<div><b style="font-size:16px">${esc(rows[0].ed.name)}</b><div class="mu" style="font-size:12px">does everything${rows[0].fin?' · Finals by '+esc(rows[0].fin.name):''}${rows[0].from?' · editing was done by '+esc(rows[0].from.name):''}</div></div></div>`:'';
-  return `<h3 style="margin:18px 0 8px">Deliverables</h3>${head}<div class="dl">${rows.map(r=>`<div class="dlr"><b>${esc(r.lbl)}</b>${single?'':`<div>${who(r)}</div>`}<div><span class="chip" style="background:${r.done?'#7FAB3D':COL[r.st]}">${r.done?'Finished':STAGES[r.st]}</span>${r.rev&&!r.done?' <span class="chip" style="background:#5B2BD1">In review</span>':''}${r.hold?' <span class="chip" style="background:#D2652A">On hold</span>':''}${r.q?' <span class="chip" style="background:#2F7090" title="Quality checklist passed">✓ Checked</span>':''}${stageBar(r.done?7:r.st)}</div></div>`).join('')}</div>`;
+  return `<h3 style="margin:18px 0 8px">Deliverables</h3>${head}<div class="dl">${rows.map(r=>`<div class="dlr"><b>${esc(r.lbl)}</b>${single?'':`<div>${who(r)}</div>`}<div><span class="chip" style="background:${r.done?'#7FAB3D':COL[r.st]}">${r.done?'Finished':STAGES[r.st]}</span>${r.rev&&!r.done?' <span class="chip" style="background:#5B2BD1">In review</span>':''}${r.hold?' <span class="chip" style="background:#D2652A">On hold</span>':''}${r.q?' <span class="chip" style="background:#2F7090" title="Quality checklist passed">✓ Checked</span>':''}${stageBar(r.done?7:r.st)}${r.rv?`<div class="mu" style="font-size:12px;margin-top:4px">${esc(r.rv)}</div>`:''}</div></div>`).join('')}</div>`;
 }
 
 // ----- editor notes: point by point, with files; the client can answer each point -----
@@ -1357,9 +1382,9 @@ async function resetCk(oid,pid){const c=ckOf(oid,pid);if(c)await sb.from('part_c
 function ckModal(){
   const row=rowOf(ck.k,ck.id);if(!row){ck=null;return ''}
   const o=ck.k==='part'?orders.find(x=>x.id===row.order_id):row;
-  const head=`<h3 style="margin-top:0">Before you send it</h3><div class="mu" style="margin-bottom:14px">${esc(otitle(o))} · <b>${esc(scopeOf(row,ck.k))}</b></div>`;
+  const head=`<h3 style="margin-top:0">Final watch &amp; quality check</h3><div class="mu" style="margin-bottom:14px">${esc(otitle(o))} · <b>${esc(scopeOf(row,ck.k))}</b></div>`;
   let body='';
-  if(ck.step==='ask')body=`<div style="font-size:17px;margin:6px 0 6px">Did you review your export?</div><div class="mu" style="margin-bottom:16px">Watch the exported file from start to end, not the timeline.</div><div class="row"><button class="btn pri" data-a="ckYes">Yes, I reviewed my export</button><button class="btn" data-a="ckNo">Not yet</button><button class="btn" data-a="ckClose">Cancel</button></div>`;
+  if(ck.step==='ask')body=`<div style="font-size:17px;margin:6px 0 6px">Did you review your export?</div><div class="mu" style="margin-bottom:16px">This is the final watch: play the exported file from start to end, not the timeline.</div><div class="row"><button class="btn pri" data-a="ckYes">Yes, I reviewed my export</button><button class="btn" data-a="ckNo">Not yet</button><button class="btn" data-a="ckClose">Cancel</button></div>`;
   else if(ck.step==='recheck'){
     const pts=notes.filter(n=>n.order_id===o.id&&!n.resolved);
     body=`<div class="banner">Go back and re-check the order information first, then review your export properly.</div>
@@ -1371,7 +1396,7 @@ function ckModal(){
     const its=ckItems(ck.k,ck.id),n=its.filter(c=>ck.ticks[c[0]]).length;
     body=`<div class="mu" style="margin-bottom:8px">Tick every item once you have checked it on your export. ${n} / ${its.length}</div>
      ${its.map(c=>`<label class="ckrow"><input type="checkbox" data-ckt="${c[0]}"${ck.ticks[c[0]]?' checked':''}><span>${esc(c[1])}</span></label>`).join('')}
-     <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-a="ckClose">Cancel</button><button class="btn pri" data-a="ckConfirm"${n<its.length?' disabled style="opacity:.5"':''}>${n<its.length?'Tick everything to continue':'Confirm and send'}</button></div>`;
+     <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-a="ckClose">Cancel</button><button class="btn pri" data-a="ckConfirm"${n<its.length?' disabled style="opacity:.5"':''}>${n<its.length?'Tick everything to continue':'Confirm and continue'}</button></div>`;
   }
   return `<div class="modal"><div style="width:640px;max-width:94vw">${head}${body}</div></div>`;
 }
@@ -1429,7 +1454,7 @@ function personModal(){
     ...orders.filter(o=>o.editor_id===t.id&&!parts.some(p=>p.order_id===o.id)).map(o=>({o,l:(o.kinds||[]).join(' · ')||'Whole order',st:o.stage}))].filter(w=>w.o&&w.o.status==='active');
   const tk=tasks.filter(y=>y.user_id===t.id&&y.day===today()),s0=sal.find(y=>y.user_id===t.id);
   const f=(l,v)=>`<div><div class="mu" style="font-size:12px">${l}</div><div>${v}</div></div>`;
-  return `<div class="modal"><div style="width:860px;max-width:94vw"><div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:nowrap"><div class="row" style="gap:16px;flex-wrap:nowrap">${av(t,96)}<div><h3 style="margin:0;font-size:22px">${esc(t.name)}</h3><div class="mu">${esc(jobOf(t))}</div><div style="margin-top:6px">${pill(x.st)}</div>${isMe?`<label class="btn sm" style="margin-top:8px;display:inline-block;cursor:pointer">📷 ${t.photo?'Change my photo':'Upload my photo'}<input type="file" accept="image/*" data-photo="1" hidden></label>`:''}</div></div><button class="btn sm" data-a="tpClose">Close</button></div>
+  return `<div class="modal"><div style="width:860px;max-width:94vw"><div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:nowrap"><div class="row" style="gap:16px;flex-wrap:nowrap">${av(t,96)}<div><h3 style="margin:0;font-size:22px">${esc(t.name)}</h3><div class="mu">${esc(jobOf(t))}</div><div style="margin-top:6px">${pill(x.st)}</div>${perms.team&&t.role!=='owner'?`<div style="margin-top:8px"><button class="btn sm" data-a="toggleReviewer" data-id="${t.id}">${t.reviewer?'✓ Can review':'Can review: off'}</button></div>`:''}${isMe?`<label class="btn sm" style="margin-top:8px;display:inline-block;cursor:pointer">📷 ${t.photo?'Change my photo':'Upload my photo'}<input type="file" accept="image/*" data-photo="1" hidden></label>`:''}</div></div><button class="btn sm" data-a="tpClose">Close</button></div>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:16px">${f('Login',esc(t.username))}${f('Shift starts',(t.shift_start||'11:00').slice(0,5))}${f('Checked in',x.inAt?clock(x.inAt):'—')}${f('Worked today',x.inAt?dur(x.ms):'—')}${f('Status',t.active?'Active':'Disabled')}${perms.finance&&s0?f('Monthly salary',money(s0.amount)):''}</div>
    <h3 style="margin:8px 0">Working on now · ${work.length}</h3>${work.length?`<table>${work.map(w=>`<tr><td><b>${esc(otitle(w.o))}</b><div class="mu" style="font-size:12px">${esc(w.l)}</div></td><td><span class="chip" style="background:${COL[w.st]}">${STAGES[w.st]}</span></td><td class="${w.o.due_date&&w.o.due_date<today()?'late':''}">${fdate(w.o.due_date)}</td></tr>`).join('')}</table>`:'<div class="mu">Nothing assigned.</div>'}
    <h3 style="margin:18px 0 8px">Tasks today · ${tk.length} <button class="btn sm" data-a="tpTasks" data-id="${t.id}" style="margin-left:8px">All tasks</button></h3>${tk.length?tk.map(y=>`<div>${y.kind==='planned'?'✅':'🔀'} ${esc(y.title)}</div>`).join(''):'<div class="mu">None logged yet today.</div>'}
@@ -1455,6 +1480,38 @@ function notifyReplies(){
     if(o&&(perms.orders_manage||edsOf(o).some(e=>e.id===me.id)))notify('Client replied',otitle(o)+': '+r.body.slice(0,80));
   });
   if(ids.length)localStorage.setItem('rp_seen',String(Math.max(seen,...ids)));
+}
+
+
+// phones: tables become cards; each cell gets its column name
+function labelTables(){
+  if(!window.matchMedia||!matchMedia('(max-width:900px)').matches)return;
+  document.querySelectorAll('main table,.modal table').forEach(t=>{
+    const hr=[...t.querySelectorAll('tr')].find(r=>r.querySelector('th'));if(!hr)return;
+    const h=[...hr.children].map(x=>x.textContent.trim());
+    t.querySelectorAll('tr').forEach(r=>{if(r===hr||r.querySelector('th'))return;let i=0;[...r.children].forEach(c=>{const l=h[i];if(l&&l.length<18&&!c.hasAttribute('colspan')&&c.textContent.trim())c.setAttribute('data-l',l);i+=c.colSpan||1})});
+  });
+}
+{const _r0=render;render=function(){_r0();try{labelTables()}catch(e){}}}
+
+
+// ---------- v0.20: choose a reviewer, count review rounds and comments ----------
+const revsOf=(k,id)=>revs.filter(r=>k==='part'?r.part_id===id:(r.part_id==null&&r.order_id===id)).sort((a,b)=>a.round-b.round);
+const reviewers=()=>team.filter(t=>t.active&&t.id!==me.id&&(t.reviewer||t.role==='owner'));
+const revTxt=(k,id)=>{const L=revsOf(k,id);return L.length?`${L.length} review${L.length>1?'s':''} · comments: ${L.map(r=>r.result==='approved'?'✓':r.comments).join(' → ')}`:''};
+function rvModal(){
+  const row=rowOf(rv.k,rv.id);if(!row){rv=null;return ''}
+  const o=rv.k==='part'?orders.find(x=>x.id===row.order_id):row,L=reviewers(),n=revsOf(rv.k,rv.id).length;
+  return `<div class="modal"><div style="width:520px;max-width:94vw"><h3 style="margin-top:0">Who should review it?</h3><div class="mu" style="margin-bottom:14px">${esc(otitle(o))} · <b>${esc(scopeOf(row,rv.k))}</b> · review #${n+1}</div>
+   ${L.length?L.map(t=>`<button class="btn" style="display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:10px 14px" data-a="rvPick" data-id="${t.id}">${av(t,34)}<b>${esc(dname(t))}</b></button>`).join(''):'<div class="banner">No reviewers are set up yet. Ask the Admin to switch on "Can review" for someone in the Team tab.</div>'}
+   <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn" data-a="rvClose">Cancel</button></div></div></div>`;
+}
+function reviewTable(uid){
+  const tg=new Map();revs.filter(r=>r.editor_id===uid).forEach(r=>{const k=(r.part_id||'o')+'-'+r.order_id;(tg.get(k)||tg.set(k,[]).get(k)).push(r)});
+  const L=[...tg.values()].map(a=>a.sort((x,y)=>x.round-y.round)).sort((a,b)=>cmpS(b[b.length-1].created_at,a[a.length-1].created_at)).slice(0,12);
+  if(!L.length)return '';
+  return `<h3 style="margin:16px 0 6px;font-size:15px">Reviews by order</h3><table><tr><th>Order</th><th>Deliverable</th><th>Reviews</th><th>Comments in each review</th></tr>${L.map(a=>{const r=a[0],o=orders.find(x=>x.id===r.order_id),p=r.part_id?parts.find(x=>x.id===r.part_id):null;
+    return `<tr><td>${o?esc(otitle(o)):'#'+r.order_id}</td><td>${p?esc(ILBL(p.item)):'—'}</td><td>${a.length}</td><td>${a.map(x=>x.result==='approved'?'<span style="color:#9bd16b">✓ approved</span>':x.comments).join(' → ')}</td></tr>`}).join('')}</table>`;
 }
 
 // ---------- client portal ----------
@@ -1769,6 +1826,7 @@ const A={
   async adv(t){
     const o=orders.find(x=>x.id==t.dataset.id),s=o.stage+(+t.dataset.d);
     if(s<0||s>7)return;
+    if(o.stage===5&&+t.dataset.d===1&&o.editor_id===me.id&&gate('adv',t))return;
     const {error}=await sb.from('orders').update({stage:s}).eq('id',o.id);
     if(error)return toast('Not allowed');
     await sb.from('order_history').insert({order_id:o.id,stage:s,editor_id:o.editor_id});
@@ -1843,6 +1901,36 @@ const A={
   async openOrder(t){det=+t.dataset.id;await loadFiles();render()},
   closeOrder(){det=null;files=[];render()},
   // ----- v0.19 actions -----
+  // ----- reviews: choose the reviewer, count rounds and comments -----
+  rvOpen:t=>{rv={k:t.dataset.k,id:+t.dataset.id};render()},
+  rvClose:()=>{rv=null;render()},
+  async rvPick(t){
+    const row=rowOf(rv.k,rv.id),rid=t.dataset.id,o=rv.k==='part'?orders.find(x=>x.id===row.order_id):row,n=revsOf(rv.k,rv.id).length+1;
+    const {error}=await sb.from(rv.k==='part'?'order_parts':'orders').update({in_review:true,reviewer_id:rid,review_note:null,hold_reason:null}).eq('id',row.id);
+    if(error)return toast('Not allowed: '+error.message+' (run SQL 011 first)');
+    await logPerf('review',row.editor_id,o,rv.k==='part'?row.id:null,{item:row.item,round:n});
+    await tell([rid],`${dname(me)} sent ${rv.k==='part'?ILBL(row.item)+' of ':''}"${o.title}" for your review (review #${n})`);
+    toast('Sent to '+ename(rid)+' for review');rv=null;await reload();
+  },
+  async rvDecide(t){
+    const k=t.dataset.k,id=+t.dataset.id,res=t.dataset.res,row=rowOf(k,id),o=k==='part'?orders.find(x=>x.id===row.order_id):row,key=k+id;
+    const c=parseInt($('#rc'+key).value||'0',10)||0,note=($('#rn'+key).value||'').trim();
+    if(res==='changes'&&c<1)return toast('Write how many comments you left (at least 1)');
+    const {data,error}=await sb.rpc('do_review',{p_part:k==='part'?id:null,p_order:o.id,p_result:res,p_comments:res==='changes'?c:0,p_note:note});
+    if(error)return toast('Could not save: '+error.message+' (run SQL 011 first)');
+    await logPerf(res==='approved'?'approved':'sent_back',row.editor_id,o,k==='part'?id:null,{item:row.item,comments:c,round:data&&data.round});
+    const lbl=k==='part'?ILBL(row.item)+' of ':'';
+    if(row.editor_id&&row.editor_id!==me.id)await tell([row.editor_id],res==='approved'?`"${o.title}" · ${lbl.replace(' of ','')||'the order'} passed review #${data&&data.round}. Go on with Coloring.`:`${dname(me)} left ${c} comment${c>1?'s':''} on ${lbl}"${o.title}" (review #${data&&data.round})${note?': '+note:''}`);
+    toast(res==='approved'?'Approved. It moves to Coloring.':'Sent back to the editor');
+    await reload();
+  },
+  async toggleReviewer(t){
+    const u=tm(t.dataset.id);
+    const {error}=await sb.from('profiles').update({reviewer:!u.reviewer}).eq('id',u.id);
+    if(error)return toast('Not allowed: '+error.message+' (run SQL 011 first)');
+    await reload();
+  },
+  pwToggle:t=>{const i=$('#lp');i.type=i.type==='password'?'text':'password';t.textContent=i.type==='password'?'👁':'🙈'},
   async noteAdd(t){
     const oid=+t.dataset.id,body=$('#nbody').value.trim();if(!body)return toast('Write the point first');
     const out=[];
@@ -1969,7 +2057,6 @@ const A={
     await reload();
   },
   async review(t){
-    if(gate('review',t))return;
     const o=orders.find(x=>x.id==t.dataset.id);
     const {error}=await sb.from('orders').update({in_review:true,hold_reason:null,review_note:null}).eq('id',o.id);
     if(error)return toast('Not allowed');
@@ -2192,7 +2279,6 @@ const A={
     det=null;files=[];toast('Order deleted');await reload();
   },
   async partReview(t){
-    if(gate('partReview',t))return;
     const p=parts.find(x=>x.id==t.dataset.id),o=orders.find(x=>x.id===p.order_id);
     const {error}=await sb.from('order_parts').update({in_review:true,review_note:null,hold_reason:null}).eq('id',p.id);
     if(error)return toast('Not allowed');
@@ -2239,13 +2325,13 @@ const A={
     const p=parts.find(x=>x.id==t.dataset.id),d=+t.dataset.d,s=p.stage+d;
     if(s<0)return;
     if(s>7)return A.partDone(t);
+    if(p.stage===5&&d===1&&p.editor_id===me.id&&gate('partAdv',t))return;
     const {error}=await sb.from('order_parts').update({stage:s}).eq('id',p.id);
     if(error)return toast('Not allowed');
     await sb.from('order_history').insert({order_id:p.order_id,stage:s,editor_id:p.editor_id,note:'Part: '+ILBL(p.item)});
     await syncOrder(p.order_id);await reload();
   },
   async partDone(t){
-    if(gate('partDone',t))return;
     const p=parts.find(x=>x.id==t.dataset.id);
     const {error}=await sb.from('order_parts').update({done:true,stage:7,hold_reason:null}).eq('id',p.id);
     if(error)return toast('Not allowed');
@@ -2472,7 +2558,7 @@ const A={
 };
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-a]');if(!t)return;
-  const LOCAL=['tab','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks'];
+  const LOCAL=['tab','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','pwToggle','rvOpen','rvClose','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks'];
   if(offline&&!LOCAL.includes(t.dataset.a))return toast('No internet. Only attendance works offline. Try again when you are connected.');
   run(()=>A[t.dataset.a](t));
 });
@@ -2532,7 +2618,7 @@ window.addEventListener('offline',()=>{offline=true;if(me)render()});
 setInterval(flush,30000);
 setInterval(()=>{try{wellTick()}catch(e){}},1000);
 setInterval(beat,120000);
-setInterval(async()=>{if(!me)return;if(isClient()){const b=JSON.stringify(portal);await loadPortal();const ae=document.activeElement;if(JSON.stringify(portal)!==b&&!(ae&&/INPUT|TEXTAREA/.test(ae.tagName)))render();return}const b=sig();await loadAll();notifyNew();notifyRequests();alerts();checkMeetings();checkNoShows();const a=document.activeElement;if(sig()!==b&&!shown&&!det&&!cd&&!tpd&&!ck&&!co&&!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))render()},60000);
+setInterval(async()=>{if(!me)return;if(isClient()){const b=JSON.stringify(portal);await loadPortal();const ae=document.activeElement;if(JSON.stringify(portal)!==b&&!(ae&&/INPUT|TEXTAREA/.test(ae.tagName)))render();return}const b=sig();await loadAll();notifyNew();notifyRequests();alerts();checkMeetings();checkNoShows();const a=document.activeElement;if(sig()!==b&&!shown&&!det&&!cd&&!tpd&&!ck&&!co&&!rv&&!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))render()},60000);
 boot().then(async(r)=>{if(r==='offline')bootNote='No internet and nothing saved on this device yet. Connect it to the internet once to sign in.';if(me&&perms.finance){const m=monthEndTarget();if(m){RP.m=m;try{await loadReport()}catch(e){}}}render();alerts();checkMeetings();checkNoShows();notifyRequests();initUpdates()});
 </script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
