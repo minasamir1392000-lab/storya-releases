@@ -369,7 +369,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.22.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.22.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1081,7 +1081,7 @@ function ordersView(){
     const dl=act&&info.dl?`<span class="${late?'late':''}">⏱ ${fdate(info.dl)} · ${dueTxt(info)}</span>`:o.status==='delivered'?`Delivered ${o.finished_at?fdate(o.finished_at.slice(0,10)):''}`:'';
     const sh=shotTxt(info);
     const chips=(p&&p.hold_reason||!p&&o.hold_reason?' <span class="chip" style="background:#D2652A">On hold</span>':'')+(o.priority&&act?' <span class="chip" style="background:#ef5b5b">Priority</span>':'')+((p?p.amends_n:o.amends_n)?` <span class="chip" style="background:#D2652A">Amends ×${p?p.amends_n:o.amends_n}</span>`:'')+(o.status==='delivered'&&!o.billed&&perms.finance?' <span class="chip" style="background:#7FAB3D">To bill</span>':'')+(perms.finance&&!p?' <span class="mu" style="font-size:12px">'+money(price(o))+'</span>':'');
-    return `<div class="uc${o.priority&&act?' pr':''}"><div class="uck">${chk('orders',o.id)}</div><span class="avs">${e?av(e,34):''}</span><div class="ucm"><div class="uct"><b>${esc(label)}</b>${chips}</div><div class="ucn"><button class="lnk" data-a="openOrder" data-id="${o.id}">${wd?wd+' ':''}${esc(ctitle(o))} · ${esc(cname(o.client_id))}</button>${wd||!mgr?'':` <input type="date" class="wdin" data-wd="${o.id}" title="Set the wedding date">`}</div><div class="mu ucs">${esc(ename(eid))}${fin?' · '+esc(fin):''}${dl?' · '+dl:''}${sh?' · '+esc(sh):''}${revTxt(p?'part':'order',p?p.id:o.id)?' · '+revTxt(p?'part':'order',p.id||o.id):''}</div>${act?stageBar(stg):''}</div><div class="uca">${pa}${pr}${del}</div></div>`;
+    return `<div class="uc${o.priority&&act?' pr':''}"><div class="uck">${chk('orders',o.id)}</div><span class="avs">${e?av(e,34):''}</span><div class="ucm"><div class="uct"><b>${esc(label)}</b>${chips}</div><div class="ucn"><button class="lnk" data-a="openOrder" data-id="${o.id}">${wd?wd+' ':''}${esc(ctitle(o))} · ${esc(cname(o.client_id))}</button>${wd||!mgr?'':` <input type="date" class="wdin" data-wd="${o.id}" title="Set the wedding date">`}</div><div class="mu ucs">${esc(ename(eid))}${fin?' · '+esc(fin):''}${dl?' · '+dl:''}${sh?' · '+esc(sh):''}${revTxt(p?'part':'order',p?p.id:o.id)?' · '+revTxt(p?'part':'order',p?p.id:o.id):''}</div>${act?stageBar(stg):''}</div><div class="uca">${pa}${pr}${del}</div></div>`;
   };
   const units=[];
   list.forEach(o=>{const ps=psOf(o);if(o.status==='active'&&ps.length)ps.forEach(p=>units.push({o,p,g:p.done?7:p.stage}));else units.push({o,p:null,g:o.status==='active'?o.stage:'x'})});
