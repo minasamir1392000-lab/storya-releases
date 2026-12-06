@@ -142,6 +142,53 @@ details.card summary{outline:none}
 @keyframes dvfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes dvspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.dv.anim *{animation:none!important}}
+#bdy{position:fixed;right:22px;bottom:0;width:130px;height:210px;z-index:70;pointer-events:none;transform:translateY(115%);transition:transform .45s cubic-bezier(.2,.8,.3,1)}
+#bdy.bd-on{transform:none}#bdy.bd-off{transform:translateY(115%)}
+.bd-fig{position:absolute;left:50%;bottom:0;width:100px;height:170px;margin-left:-50px;transform:scale(var(--s,1));transform-origin:50% 100%}
+.bd-head{position:absolute;left:50%;top:42px;width:58px;height:58px;margin-left:-29px;margin-top:0;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.4);z-index:2;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:24px}
+.bd-svg{position:absolute;left:0;bottom:0;width:100px;height:130px;overflow:visible}
+.bd-svg *{transition:none}
+.bd-cup{display:none}
+.bd-say{position:absolute;right:104px;bottom:128px;max-width:210px;min-width:60px;background:#fff;color:#1c1a24;border-radius:14px 14px 4px 14px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.bd-wall{position:absolute;right:-22px;top:20px;bottom:0;width:22px;background:repeating-linear-gradient(0deg,#6b5b4b 0 14px,#7d6b59 14px 16px);border-radius:4px 0 0 0}
+.bd-star{position:absolute;right:6px;top:40px;color:#ffd24a;font-size:18px;animation:bdstar .5s steps(2) infinite}
+@keyframes bdstar{50%{opacity:.2;transform:scale(1.3)}}
+/* poses */
+.p-wave .bd-ra{animation:bdwave .5s ease-in-out infinite alternate;transform:rotate(-150deg)}
+@keyframes bdwave{from{transform:rotate(-135deg)}to{transform:rotate(-175deg)}}
+.p-wave .bd-fig,.p-wave{animation:none}
+.p-coffee .bd-cup{display:block}
+.p-coffee .bd-ra{animation:bdsip 1.4s ease-in-out infinite alternate}
+@keyframes bdsip{from{transform:rotate(95deg)}to{transform:rotate(160deg)}}
+.p-stretch .bd-la{transform:rotate(175deg)}.p-stretch .bd-ra{transform:rotate(-175deg)}
+.p-stretch .bd-tor{animation:bdlean 1.6s ease-in-out infinite alternate}
+@keyframes bdlean{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.p-crack .bd-la{transform:rotate(40deg)}.p-crack .bd-ra{transform:rotate(-40deg)}
+.p-crack .bd-tor{animation:bdtwist .9s ease-in-out infinite}
+.p-crack .bd-head{animation:bdtilt .9s ease-in-out infinite}
+@keyframes bdtwist{0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg)}60%{transform:rotate(9deg)}80%{transform:rotate(-3deg)}}
+@keyframes bdtilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg)}60%{transform:rotate(10deg)}}
+.p-scream{animation:bdshake .12s linear infinite}
+.p-scream .bd-la{transform:rotate(150deg)}.p-scream .bd-ra{transform:rotate(-150deg)}
+@keyframes bdshake{0%{transform:translateX(-2px) scale(var(--s,1))}50%{transform:translateX(2px) scale(var(--s,1))}100%{transform:translateX(-2px) scale(var(--s,1))}}
+.p-scream .bd-head{width:66px;height:66px;margin-left:-33px;top:34px}
+.p-headstand{transform:scale(var(--s,1)) rotate(180deg);transform-origin:50% 55%;animation:bdflip .6s ease-out}
+@keyframes bdflip{from{transform:scale(var(--s,1)) rotate(0)}to{transform:scale(var(--s,1)) rotate(180deg)}}
+.p-headstand .bd-ll{animation:bdkick .5s ease-in-out infinite alternate}.p-headstand .bd-rl{animation:bdkick .5s ease-in-out infinite alternate-reverse}
+@keyframes bdkick{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+.p-bang{animation:bdbang .55s ease-in infinite;transform-origin:50% 100%}
+@keyframes bdbang{0%{transform:translateX(-4px) rotate(-3deg) scale(var(--s,1))}60%{transform:translateX(16px) rotate(8deg) scale(var(--s,1))}100%{transform:translateX(-4px) rotate(-3deg) scale(var(--s,1))}}
+.p-run .bd-ll{animation:bdleg .25s linear infinite alternate}.p-run .bd-rl{animation:bdleg .25s linear infinite alternate-reverse}
+.p-run .bd-la{animation:bdleg .25s linear infinite alternate-reverse}.p-run .bd-ra{animation:bdleg .25s linear infinite alternate}
+@keyframes bdleg{from{transform:rotate(-35deg)}to{transform:rotate(35deg)}}
+#bdcrowd{position:fixed;left:0;right:0;bottom:0;height:230px;z-index:71;pointer-events:none;overflow:hidden}
+.bd-run{position:absolute;left:-120px;width:100px;height:140px;animation:bdcross 5.2s linear both}
+.bd-run .bd-fig{margin-left:-50px;bottom:0}
+.bd-sc{position:absolute;left:10px;top:-22px;background:#fff;color:#c0392b;font-weight:800;font-size:12px;border-radius:10px;padding:2px 7px;white-space:nowrap}
+.bd-big{left:50%;right:auto;top:12px;bottom:auto;transform:translateX(-50%);font-size:17px;max-width:80vw}
+@keyframes bdcross{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 240px))}}
+@media(prefers-reduced-motion:reduce){#bdy *,#bdcrowd *{animation:none!important}}
+@media(max-width:700px){#bdy{right:6px;transform-origin:100% 100%}.bd-say{max-width:150px}}
 .pt-ok{font-size:11px;color:#9bd16b;font-weight:500}
 .pt-crew{margin:18px 0 4px}.pt-p{display:flex;align-items:center;gap:8px;background:#1a1a20;border:1px solid var(--line);border-radius:99px;padding:4px 14px 4px 4px;font-size:13px}
 .pt-pt{padding:8px 0;border-top:1px solid #2f2f38}.pt-pt:first-of-type{border-top:0}.pt-pt.res{opacity:.65}
@@ -394,7 +441,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([creqs,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.25.2',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.26.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -981,6 +1028,7 @@ function setBadge(n){
 function notifyNew(){
   if(!me)return;try{notifyReplies()}catch(e){}
   msgs.filter(m=>m.id>lastMsg&&m.from_user!==me.id&&(m.to_user===null||m.to_user===me.id)).forEach(m=>{
+    try{buddyForMsg(m)}catch(e){}
     if(m.kind==='chat')notify(ename(m.from_user),m.body,'messages');
     else if(m.kind==='meeting')notify('Meeting',m.body+(m.meeting_at?' at '+clock(m.meeting_at):''),'messages');
     else if(m.kind==='ot_ok')notify('Overtime requested','Overtime was requested for you today and will be counted.');
@@ -995,6 +1043,7 @@ function checkMeetings(){
     if(m.kind==='meeting'&&m.meeting_at&&new Date(m.meeting_at)<=Date.now()&&Date.now()-new Date(m.meeting_at)<4*36e5){
       const k='mtg_'+m.id;if(localStorage.getItem(k)||s.st==='break')continue;
       localStorage.setItem(k,'1');
+      try{buddyCrowd(m.body)}catch(e){}
       if(s.st==='working'){punch('meeting_start');return}
     }
     if(m.kind==='meeting_end'){
@@ -1630,6 +1679,7 @@ function amModal(){
 // ----- deadline + reminder + appointment alerts (run every 30 s) -----
 function tick21(){
   if(!me||isClient())return;
+  try{buddyTick()}catch(e){}
   if(dailyRule(me)){let ld=null;try{ld=localStorage.getItem('login_day')}catch(e){}if(ld&&ld!==today()){toast('New day. Please sign in again.');A.logout();return}}
   const td=today(),seen=k=>{try{if(localStorage.getItem(k))return true;localStorage.setItem(k,'1')}catch(e){}return false};
   const mine=o=>o.editor_id===me.id||parts.some(p=>p.order_id===o.id&&!p.done&&(p.editor_id===me.id||p.finals_editor_id===me.id));
@@ -2082,6 +2132,57 @@ function dvPanel(o,ps){
   const box='<svg class="dv-box" viewBox="0 0 84 70"><rect x="6" y="28" width="72" height="40" rx="4" fill="#B8873F"/><rect x="36" y="28" width="12" height="40" fill="#E2B766"/><g class="dv-lid"><rect x="6" y="18" width="72" height="12" rx="3" fill="#D3A24F"/><rect x="36" y="18" width="12" height="12" fill="#E2B766"/></g></svg>';
   return `<div class="dv${seen?'':' anim'}"><b style="display:block;margin-bottom:4px">🛵 Your order has been delivered</b><div class="dv-road">${bike}${box}</div><div class="dv-items">${its.map(x=>`<div>${x.t?`<span class="mu">${esc(x.t)}</span><br>`:''}${x.l?`<a class="btn sm pri" href="${esc(x.l)}" target="_blank" rel="noopener">📥 Open your files</a>`:`<span class="pt-ok" style="font-size:13px">✅ ${esc(dmTxt(x.m,x.d))}</span>`}</div>`).join('')}</div></div>`;
 }
+// ---------- v0.26: team buddies (cartoon bodies with each person's own photo) ----------
+let BQ=[],BPLAY=false;
+const BPOSE={crack:['*crack*  ahh, that feels better',4300],coffee:['Coffee break ☕',4800],stretch:['Stretch time!',4500],scream:['AAAAH!',3800],headstand:['Delivered! 🎉',4300],bang:['Why is it late...',4300],wave:['',3800]};
+function bdFigure(t,pose,size){
+  const col=hue(t.id||t.name||'x'),sc=size||1;
+  const head=t.photo?`<img class="bd-head" src="${esc(t.photo)}" alt="">`:`<span class="bd-head bd-init" style="background:${col}">${esc(((t.name||'?').trim()[0]||'?').toUpperCase())}</span>`;
+  return `<div class="bd-fig p-${pose}" style="--s:${sc}">${head}<svg viewBox="0 0 100 130" class="bd-svg"><g class="bd-ll" style="transform-origin:44px 100px"><line x1="44" y1="100" x2="44" y2="126" stroke="#2b2838" stroke-width="10" stroke-linecap="round"/></g><g class="bd-rl" style="transform-origin:56px 100px"><line x1="56" y1="100" x2="56" y2="126" stroke="#2b2838" stroke-width="10" stroke-linecap="round"/></g><g class="bd-tor" style="transform-origin:50px 100px"><rect x="34" y="62" width="32" height="42" rx="11" fill="${col}"/><g class="bd-la" style="transform-origin:36px 68px"><line x1="36" y1="68" x2="36" y2="94" stroke="${col}" stroke-width="9" stroke-linecap="round"/><circle cx="36" cy="97" r="5" fill="#f2c9a0"/></g><g class="bd-ra" style="transform-origin:64px 68px"><line x1="64" y1="68" x2="64" y2="94" stroke="${col}" stroke-width="9" stroke-linecap="round"/><circle cx="64" cy="97" r="5" fill="#f2c9a0"/><g class="bd-cup"><rect x="59" y="99" width="11" height="12" rx="2" fill="#fff"/><rect x="59" y="99" width="11" height="4" fill="#B8873F"/></g></g></g></svg></div>`;
+}
+function bdRoot(){let e=document.getElementById('bdy');if(!e){e=document.createElement('div');e.id='bdy';document.body.appendChild(e)}return e}
+function buddyPlay(pose,say){
+  if(!me||isClient())return;
+  try{if(document.hidden)return}catch(e){}
+  BQ.push({pose:BPOSE[pose]?pose:'wave',say});if(BQ.length>4)BQ.shift();
+  if(!BPLAY)bdNext();
+}
+function bdNext(){
+  const x=BQ.shift(),el=bdRoot();
+  if(!x){BPLAY=false;el.className='';el.innerHTML='';return}
+  BPLAY=true;
+  const P=BPOSE[x.pose],say=x.say||P[0];
+  el.innerHTML=`${x.pose==='bang'?'<div class="bd-wall"></div>':''}${say?`<div class="bd-say">${esc(say)}</div>`:''}${bdFigure(tm(me.id)||me,x.pose,1)}${x.pose==='bang'?'<div class="bd-star">✦ ✧ ✦</div>':''}`;
+  el.className='bd-on';
+  setTimeout(()=>{el.className='bd-off';setTimeout(bdNext,450)},P[1]);
+}
+function buddyCrowd(text){
+  if(!me||isClient())return;
+  const el=document.createElement('div');el.id='bdcrowd';
+  const T=team.filter(t=>t.active&&t.role!=='client').slice(0,9);
+  el.innerHTML=`<div class="bd-say bd-big">📣 ${esc(text||'MEETING NOW!')}</div>`+T.map((t,i)=>`<div class="bd-run" style="animation-delay:${(i*0.35).toFixed(2)}s;bottom:${(i%3)*14}px">${bdFigure(t,'run',.62)}<div class="bd-sc">${['AAAH!','MEETING!!','Run!','Coming!'][i%4]}</div></div>`).join('');
+  document.body.appendChild(el);setTimeout(()=>el.remove(),7500);
+}
+function buddyForMsg(m){
+  if(m.kind==='meeting')return buddyCrowd(m.body+(m.meeting_at?' · '+clock(m.meeting_at):''));
+  if(m.kind!=='chat')return;
+  const b=String(m.body||''),who=m.from_user?ename(m.from_user):'',pv=(who?who+': ':'')+(b.length>46?b.slice(0,46)+'…':b);
+  let pose='wave';
+  if(/late|overdue|متأخر|اتأخر|deadline|ديدلاين/i.test(b))pose='bang';
+  else if(/deliver|finished|done|تسليم|تم /i.test(b))pose='headstand';
+  else if(/review|مراجع|راجع/i.test(b))pose='coffee';
+  else if(/urgent|asap|عاجل|!!/i.test(b))pose='scream';
+  buddyPlay(pose,pose==='wave'?pv:(BPOSE[pose][0]));
+}
+function buddyTick(){
+  if(!me||isClient())return;
+  let last=0;try{last=+localStorage.getItem('bd_last')||0}catch(e){}
+  if(!last){try{localStorage.setItem('bd_last',String(Date.now()))}catch(e){}return}
+  if(Date.now()-last<2*36e5)return;
+  let n=0;try{n=+localStorage.getItem('bd_n')||0;localStorage.setItem('bd_n',String(n+1));localStorage.setItem('bd_last',String(Date.now()))}catch(e){}
+  buddyPlay(['crack','coffee','stretch'][n%3]);
+}
+
 // ---------- client portal ----------
 const PSTEPS=[['Received',1],['Editing',2],['Color grading',4],['Final touches',5],['Delivered',8]];
 const pAvg=o=>{const ps=o.parts||[];const v=ps.length?ps.map(p=>p.done?7:Math.min(7,p.stage||0)):[Math.min(7,o.stage||0)];return v.reduce((a,b)=>a+b,0)/v.length};
