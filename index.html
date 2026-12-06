@@ -331,7 +331,7 @@ async function loadAll(){
   const F=perms.finance,none=Promise.resolve({data:[]});
   // everything is fetched at the same time instead of one query after another
   const dAgo=new Date(Date.now()-45*864e5).toLocaleDateString('en-CA');
-  const [p,c,o,e,dv,mq,pq,rq,sp,tq,tr,pe,pi,pt,f,pl,fc,sl,ad,tmq,cnr,nq,nrq,ckq,tkq,rvq,apq,rmq,mrq,amq,ppq]=await Promise.all([
+  const [p,c,o,e,dv,mq,pq,rq,sp,tq,tr,pe,pi,pt,f,pl,fc,sl,ad,tmq,cnr,nq,nrq,ckq,tkq,rvq,apq,rmq,mrq,amq,ppq,crq]=await Promise.all([
     sb.from('profiles').select('*').order('created_at'),
     sb.from('clients').select('*').order('name'),
     sb.from('orders').select('*').neq('status','cancelled').order('due_date',{ascending:true,nullsFirst:false}),
@@ -353,7 +353,7 @@ async function loadAll(){
     F?sb.from('payroll_adjustments').select('*').order('created_at'):none,
     perms.attendance_all?sb.from('day_marks').select('*').eq('day',today()):none,
     perms.orders_manage?sb.from('client_notes').select('*').order('created_at',{ascending:false}):none,
-    sb.from('order_notes').select('*').order('created_at'),sb.from('note_replies').select('*').order('created_at'),sb.from('part_checklists').select('*'),sb.from('tasks').select('*').gte('day',dAgo).order('day',{ascending:false}),sb.from('reviews').select('*').order('created_at'),sb.from('appts').select('*').order('day'),sb.from('reminders').select('*').order('created_at'),sb.from('msg_reactions').select('*'),sb.from('order_amends').select('*').order('created_at'),sb.from('app_prefs').select('*')]);
+    sb.from('order_notes').select('*').order('created_at'),sb.from('note_replies').select('*').order('created_at'),sb.from('part_checklists').select('*'),sb.from('tasks').select('*').gte('day',dAgo).order('day',{ascending:false}),sb.from('reviews').select('*').order('created_at'),sb.from('appts').select('*').order('day'),sb.from('reminders').select('*').order('created_at'),sb.from('msg_reactions').select('*'),sb.from('order_amends').select('*').order('created_at'),sb.from('app_prefs').select('*'),perms.orders_manage?sb.from('client_requests').select('*').order('created_at',{ascending:false}).limit(100):none]);
   const bad=[p,c,o,e].find(x=>x.error);
   if(bad){
     const net=/fetch|network|load failed|offline/i.test(bad.error.message||'')||!navigator.onLine;
@@ -366,17 +366,17 @@ async function loadAll(){
   team=p.data.filter(x=>x.role!=='client');plog=p.data.filter(x=>x.role==='client');cnotes=cnr.data||[];tmarks=tmq.data||[];clients=c.data;orders=o.data;
   devices=dv.data||[];msgs=mq.data||[];parts=pq.data||[];reqs=rq.data||[];slips=sp.data||[];tg=tq.data||[];trips=tr.data||[];perf=pe.data||[];
   pitems=pi.data||[];rebuildItems();
-  notes=nq.data||[];nreps=nrq.data||[];checks=ckq.data||[];tasks=tkq.data||[];revs=rvq.data||[];appts=apq.data||[];rems=rmq.data||[];reacts=mrq.data||[];amends=amq.data||[];prefs=Object.fromEntries((ppq.data||[]).map(x=>[x.key,x.val]));
+  notes=nq.data||[];nreps=nrq.data||[];checks=ckq.data||[];tasks=tkq.data||[];revs=rvq.data||[];appts=apq.data||[];rems=rmq.data||[];reacts=mrq.data||[];amends=amq.data||[];prefs=Object.fromEntries((ppq.data||[]).map(x=>[x.key,x.val]));creqs=crq.data||[];
   if(F){tiers=pt.data||[];fin=f.data||[];prices=pl.data||[];fixed=fc.data||[];sal=sl.data||[];adj=ad.data||[]}
   const pend=qget();
   events=[...e.data,...pend.filter(x=>!e.data.some(d=>d.client_uid===x.client_uid))];
   saveCache(e.data);
 }
 // quick fingerprint of what is on screen, so we only redraw when something really changed
-const sig=()=>JSON.stringify([prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
+const sig=()=>JSON.stringify([creqs,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.22.2',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.23.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1027,14 +1027,14 @@ function todayView(){
   const ok=msgs.some(m=>m.kind==='ot_ok'&&m.to_user===me.id&&new Date(m.created_at).toLocaleDateString('en-CA')===today());
   const over=s.ms>8*36e5&&(s.st==='working'||s.st==='meeting')?`<div class="banner${ok?' ok':''}">${ok?'Overtime was requested by Mina: this time will be counted.':'You are past your 8 hours to finish your own work. Mina did not request overtime, so it will not be counted.'}</div>`:'';
   let h=k+over+`<div class="card"><h3>My attendance</h3><div class="row" style="justify-content:space-between"><div><div style="font-size:18px">${pill(s.st)}</div><div class="mu" style="margin-top:4px">${s.inAt?'In at '+clock(s.inAt)+' · worked '+dur(s.ms):'Not checked in today'}${qget().length?' · offline entries waiting to sync':''}</div></div><div class="row">${b}</div></div></div>`;
-  h=payBanner()+tripBanner()+billBanner()+h;
+  h=payBanner()+tripBanner()+billBanner()+creqCard()+capCard()+h+tgBox(me.id);
   h+=reviewCard()+requestsCard()+noShowCard()+bonusCard()+myWorkCard()+myPartsCard()+slipCard()+(me.role!=='owner'?perfCard(me.id,'My performance'):'')+helpCard()+leaveCard();
   if(perms.attendance_all)h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Team right now</h3><div class="row">${selTools('today')}${sortSel('today',[['name','Name A-Z'],['status','Working first'],['checkin','Earliest check-in'],['hours','Most hours today']])}</div></div>${(VIS.today=todayTeam().map(t=>t.id))&&''}${bulk('today','<button class="btn sm" data-a="bulkOT">Request overtime</button>')}<table><tr><th>${chkAll('today')}</th><th>Name</th><th>Role</th><th>Status</th><th>Check-in</th><th>Today</th><th>Cairo</th><th></th></tr>`+
     todayTeam().map(t=>{const x=stateOf(t.id);return `<tr><td>${chk('today',t.id)}</td><td>${esc(t.name)} ${openOf(t.id).map(r=>`<span title="${esc(reqTitle(r))}" style="font-size:16px">${RK[r.kind][0]}</span>`).join('')}</td><td class="mu">${esc(jobOf(t))}</td><td>${pill(x.st)}</td><td>${x.inAt?clock(x.inAt):'—'}</td><td>${x.inAt?dur(x.ms):'—'}</td><td>${t.role==='owner'?'':ct===t.id?`<input type="date" id="ctd" value="${today()}"> <button class="btn sm pri" data-a="ctSave" data-id="${t.id}">Save</button> <button class="btn sm" data-a="ctOpen" data-id="">Cancel</button>`:`${tripsOf(t.id).map(v=>`<span class="chip" style="background:#2F7090" title="Cairo trip">✈️ ${fdate(v.day)} <a data-a="ctDel" data-id="${v.id}" style="cursor:pointer">✕</a></span> `).join('')}<button class="btn sm" data-a="ctOpen" data-id="${t.id}">✈️ Cairo trip</button>`}</td><td>${(x.st==='working'||x.st==='meeting')&&t.id!==me.id?`<button class="btn sm" data-a="otReq" data-id="${t.id}">Request overtime</button>`:''}</td></tr>`}).join('')+`</table></div>`;
   return h;
 }
 function ordersView(){
-  let h='';
+  let h=creqCard();
   if(perms.orders_manage){
     const cl=nb.client||(clients.find(c=>c.active)||{}).id,eo=(v,ph)=>`<option value="">${ph}</option>`+team.filter(t=>t.active).map(t=>`<option value="${t.id}"${t.id===v?' selected':''}>${esc(t.name)}</option>`).join('');
     h+=`<div class="card"><h3>New order</h3><div class="row">
@@ -1121,7 +1121,7 @@ function clientsView(){
 }
 function teamView(){
   const missing=DEFAULT_TEAM.filter(d=>!team.some(t=>t.username===d[1]));
-  let h=teamStrip();h+=missing.length?`<div class="card"><h3>Set up the team</h3><p class="mu" style="margin-top:0">Creates ${missing.map(m=>m[0]).join(', ')} with a secret code each. You will see all codes once.</p><button class="btn pri" data-a="addAll">Create ${missing.length} team members</button></div>`:'';
+  let h=teamStrip()+tgTeamCard();h+=missing.length?`<div class="card"><h3>Set up the team</h3><p class="mu" style="margin-top:0">Creates ${missing.map(m=>m[0]).join(', ')} with a secret code each. You will see all codes once.</p><button class="btn pri" data-a="addAll">Create ${missing.length} team members</button></div>`:'';
   h+=`<div class="card"><h3>New team member</h3><div class="row">
     <input id="tn" placeholder="Name">
     <input id="tu" placeholder="Login name (English)">
@@ -1270,7 +1270,7 @@ function leaveCard(){
   const plans=reqs.filter(r=>r.kind==='leave'&&r.status==='approved'&&(isMgr()||r.from_user===me.id)&&r.data&&(r.data.makeup||[]).some(m=>m.day>=today()));
   const pl=plans.length?`<table style="margin-top:12px"><tr><th>Who</th><th>Left early</th><th>Make-up plan</th></tr>${plans.map(r=>`<tr><td>${esc(ename(r.from_user))}</td><td>${fdate(r.data.day)} · ${esc(r.data.hours)} h</td><td class="mu">${r.data.makeup.map(m=>`${fdate(m.day)} +${m.hours}h`).join(' · ')}</td></tr>`).join('')}</table>`:'';
   const mineAns=reqs.filter(r=>r.kind==='leave'&&r.from_user===me.id&&r.status!=='open'&&r.status!=='cancelled').slice(0,3).map(r=>`<div class="mu" style="font-size:12px;margin-top:6px">${fdate(r.data.day)}: ${r.status==='approved'?'✅ approved':'❌ not approved'}${r.reply?' · '+esc(r.reply):''}</div>`).join('');
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Early leave</h3><button class="btn" data-a="leaveOpen">🏃 Ask to leave early</button></div>${form}${mineAns}${pl}</div>`;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Early leave</h3><button class="btn" data-a="leaveOpen">🏃 Ask to leave early</button></div>${form}${mineAns}${pl}</div>`+leaveEditCard();
 }
 function billBanner(){
   if(!perms.finance)return '';
@@ -1318,7 +1318,7 @@ function render(){
     app.innerHTML=`<form class="login" id="lf"><img src="icon-192.png" alt=""><h2>Storya</h2><label class="lbl" for="lu">Username</label><input id="lu" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off"><label class="lbl" for="lp">Secret code</label><div class="pwrap"><input id="lp" type="password" inputmode="numeric" placeholder="Secret code" autocomplete="current-password"><button type="button" class="eye" data-a="pwToggle" aria-label="Show or hide the code" title="Show / hide">👁</button></div><button class="btn pri" style="margin-top:14px">Sign in</button><div id="lerr" class="err">${esc(bootNote)}</div></form>`;
     return;
   }
-  if(isClient()){app.innerHTML=portalHtml();return}
+  if(isClient()){cqSave();app.innerHTML=portalHtml();return}
   const tabs=['today','orders','tasks','sched','reminders','assistant','messages','profile'];
   if(me.role==='owner'||perms.orders_manage)tabs.splice(1,0,'secretary');
   if(perms.orders_manage)tabs.push('clients');
@@ -1617,6 +1617,7 @@ function tick21(){
     const who=ename(a.reviewer===me.id?a.requester:a.reviewer);
     if(diff<=10&&diff>-5&&!seen('ap_'+a.id))notify('🗓 Appointment',`${hm12(a.at_time)} with ${who}${diff>1?' · in '+Math.round(diff)+' min':' · now'}`,'sched');
   });
+  if(perms.orders_manage)creqs.filter(q=>q.status==='pending').forEach(q=>{if(!seen('cq_'+q.id))notify('🆕 Client request',`${cname(q.client_id)}: ${q.title||'new request'}. Open Orders to approve.`,'orders')});
   if(!seen('asd_'+td))asDaily();
   amends.filter(a=>a.to_user===me.id&&a.by_user==null&&a.created_at&&now-new Date(a.created_at)<864e5*3).forEach(a=>{if(!seen('amc_'+a.id)){const o=orders.find(x=>x.id===a.order_id);notify('↩ Amends from the client',`${o?otitle(o):'An order'}: ${(a.details||'').replace('[From the client] ','').slice(0,140)}`,'today')}});
 }
@@ -1734,6 +1735,7 @@ const FK={client_payment:1,income:1,expense:-1,salary:-1};
 function secItems(){
   const td=today(),L=[],push=(p,icon,text,tab)=>L.push({p,icon,text,tab});
   const act=orders.filter(o=>o.status==='active'),nm=o=>otitle(o).replace('🔥 ',''),en=id=>ename(id);
+  creqs.filter(q=>q.status==='pending').forEach(q=>push(0,'🆕',`${cname(q.client_id)} sent a request: ${q.title||''} (${(q.items||[]).map(lineTxt).join(', ')}). Approve it to create the order.`,'orders'));
   act.filter(o=>o.priority).forEach(o=>push(0,'🔥',`Priority: ${nm(o)} · ${en(o.editor_id)}`,'orders'));
   act.forEach(o=>{if(o.hold_reason)return;const i=dueInfo(o,null);if(!i.dl)return;const sh=shotTxt(i)?' · '+shotTxt(i):'';
     if(i.left<0)push(1,'⏰',`Late by ${-i.left} working day${i.left<-1?'s':''} (deadline ${fdate(i.dl)}${sh}): ${nm(o)} · ${en(o.editor_id)}`,'orders');
@@ -1787,7 +1789,7 @@ function secView(){
    <div class="card"><h3>Today's timeline</h3>${TL.length?TL.map(x=>`<div class="apr"><div><b>${hm12(x.t)}</b> · ${x.h}</div>${x.t<hhmm(nm)?'<span class="mu">passed</span>':''}</div>`).join(''):'<div class="mu">No appointments or reminders today.</div>'}<div style="margin-top:10px"><button class="btn sm" data-a="tab" data-t="sched">Open My schedule</button></div></div>
    <div class="card"><h3>Needs you · ${its.length}</h3>${its.map((x,i)=>`<div class="apr"><div>${i+1}. ${x.icon} ${esc(x.text)}</div><button class="btn sm" data-a="tab" data-t="${x.tab}">Open</button></div>`).join('')||'<div class="mu">All clear.</div>'}</div>
    ${absent.length?`<div class="card"><h3>Not checked in yet</h3>${absent.map(t=>`<div>${av(t,24)} ${esc(dname(t))} <span class="mu">· shift ${hhmm(shiftOf(t))}</span></div>`).join('')}</div>`:''}
-   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label></div>
+   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Office capacity: from <input type="number" min="1" max="200" data-pref="cap_min" value="${prefNum('cap_min',20)}" style="width:70px"> to <input type="number" min="1" max="200" data-pref="cap_max" value="${prefNum('cap_max',30)}" style="width:70px"> orders a month</label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label></div>
    <div class="mu" style="font-size:12px;margin-top:8px">Deadline = the day you received the order + the working days of the deliverable (set in Price lists) + the safety days. Fridays are not counted. You can still set a manual deadline inside any order.</div></div>`;
 }
 // ----- reminders tab + own events -----
@@ -1874,6 +1876,88 @@ function assistantView(){
    <div class="comp"><input id="asi" placeholder="Ask ${esc(nmA)} or say: remind me to export the film at 5 pm" autocomplete="off"><button class="sendb" data-a="asSend" title="Send">➤</button></div></div>`;
 }
 
+// ---------- v0.23: admin edits early leave, client requests, monthly target box ----------
+let creqs=[],cq=null,le=null;
+const nOr=(a,b)=>a==null||a===''?b:a;
+// ----- early leave: only the admin can correct it -----
+function leaveEditCard(){
+  if(!isMgr())return '';
+  const L=reqs.filter(r=>r.kind==='leave'&&r.data&&r.data.day&&r.status!=='cancelled').sort((a,b)=>String(b.data.day).localeCompare(a.data.day)).slice(0,12);
+  if(!L.length)return '';
+  const st=r=>r.status==='approved'?'✅ approved':r.status==='rejected'?'❌ rejected':'⏳ waiting';
+  const form=r=>{const d=r.data,mk=(d.makeup||[]).slice(0,3);while(mk.length<3)mk.push({day:'',hours:''});
+    return `<tr><td colspan="5"><div class="row" style="padding:8px 0"><label class="mu">Day <input id="le_day" type="date" value="${esc(d.day)}"></label><label class="mu">Leaving at <input id="le_at" type="time" value="${esc(d.at||'')}"></label><label class="mu">Hours missed <input id="le_h" type="number" min="0.5" step="0.5" value="${esc(d.hours||'')}" style="width:80px"></label></div>
+     <div class="mu" style="font-size:12px;margin-top:4px">Make-up days (leave empty if none)</div>
+     ${mk.map((m,i)=>`<div class="row" style="margin:4px 0"><input id="le_md${i}" type="date" value="${esc(m.day||'')}"><label class="mu">+ <input id="le_mh${i}" type="number" min="0.5" step="0.5" value="${esc(m.hours||'')}" style="width:80px"> h</label></div>`).join('')}
+     <div class="row" style="margin-top:8px"><button class="btn pri" data-a="leaveEditSave" data-id="${r.id}">Save changes</button><button class="btn" data-a="leaveEditClose">Cancel</button></div></td></tr>`};
+  return `<div class="card"><h3>Early leave · edit (admin only)</h3><div class="mu" style="font-size:12px;margin-bottom:8px">If someone wrote the day, time or make-up days wrongly, fix it here. They get a message with the new details.</div><table><tr><th>Who</th><th>Left early</th><th>Make-up</th><th>Status</th><th></th></tr>${L.map(r=>`<tr><td>${esc(ename(r.from_user))}</td><td>${fdate(r.data.day)}${r.data.at?' · '+esc(r.data.at):''} · ${esc(r.data.hours||'?')} h</td><td class="mu">${(r.data.makeup||[]).map(m=>fdate(m.day)+' +'+m.hours+'h').join(' · ')||'none'}</td><td>${st(r)}</td><td style="text-align:right"><button class="btn sm" data-a="leaveEdit" data-id="${r.id}">✏️ Edit</button></td></tr>${le===r.id?form(r):''}`).join('')}</table></div>`;
+}
+// ----- client requests: admin side -----
+function lineTxt(i){return `${i.qty||1} × ${i.item==='other'?'Something else':ILBL(i.item)}${i.note?' — '+i.note:''}`}
+function creqCard(){
+  if(!perms.orders_manage)return '';
+  const L=creqs.filter(q=>q.status==='pending');
+  if(!L.length)return '';
+  const eo=`<option value="">Choose editor later</option>`+team.filter(t=>t.active&&t.role!=='client').map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  return `<div class="card" style="border-color:#D2652A"><h3>🆕 Client requests · ${L.length}</h3><div class="mu" style="font-size:12px;margin-bottom:8px">Sent from the client page. Approve and it becomes an order.</div>`+L.map(q=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div><b>${esc(cname(q.client_id))}</b> · ${esc(q.title||'')}${q.wedding_date?' · wedding '+fdate(q.wedding_date):''} <span class="mu" style="font-size:12px">${agoT(q.created_at)}</span></div>
+   <div style="margin-top:4px">${(q.items||[]).map(i=>`<div>• ${esc(lineTxt(i))}</div>`).join('')}</div>${q.details?`<div class="mu" style="margin-top:4px;white-space:pre-wrap">${esc(q.details)}</div>`:''}
+   <div class="row" style="margin-top:8px"><select id="cqe${q.id}">${eo}</select><input id="cqr${q.id}" placeholder="Note to the client (optional)" style="flex:1;min-width:180px"><button class="btn sm" data-a="cqNo" data-id="${q.id}">Decline</button><button class="btn sm pri" data-a="cqOk" data-id="${q.id}">Approve → create order</button></div></div>`).join('')+`</div>`;
+}
+// ----- client requests: client side -----
+function cqCat(){const m=new Map(BASE_ITEMS.map(i=>[i[0],i[1]]));(portal.catalog||[]).forEach(c=>{if(c.key&&c.label)m.set(c.key,c.label)});m.set('other','Something else (describe it)');return [...m]}
+function cqSave(){
+  if(!cq||!$('#cqt'))return;
+  cq.title=$('#cqt').value;cq.wedding=$('#cqw')?$('#cqw').value:'';cq.details=$('#cqd')?$('#cqd').value:'';
+  cq.rows=cq.rows.map((r,i)=>({item:$('#cqi'+i)?$('#cqi'+i).value:r.item,qty:$('#cqq'+i)?$('#cqq'+i).value:r.qty,note:$('#cqn'+i)?$('#cqn'+i).value:r.note}));
+}
+function ptReq(){
+  const hist=(portal.requests||[]).slice(0,6).map(q=>`<div class="pt-rp me"><span class="mu">${esc(q.title||'Request')} · ${agoT(q.at)} · ${q.status==='pending'?'⏳ Waiting for our team to confirm':q.status==='approved'?'✅ Confirmed. It is now one of your orders':'Not possible right now'}</span><div>${(q.items||[]).map(i=>esc(lineTxt(i))).join(' · ')}</div>${q.reply?`<div class="mu" style="margin-top:4px">${esc(q.reply)}</div>`:''}</div>`).join('');
+  const cat=cqCat();
+  const form=cq?`<div class="pt-box info" style="margin-top:12px"><b>➕ Ask for more work</b><div class="mu" style="font-size:12px;margin-bottom:8px">Choose what you need, how many, and write every detail you like. We will confirm and it appears here as a new order.</div>
+    <div class="row"><input id="cqt" placeholder="Title (for example: Mina & Mary wedding)" value="${esc(cq.title)}" style="flex:1;min-width:200px"><label class="mu">Wedding date <input id="cqw" type="date" value="${esc(cq.wedding)}"></label></div>
+    ${cq.rows.map((r,i)=>`<div class="row" style="margin-top:8px"><select id="cqi${i}">${cat.map(c=>`<option value="${esc(c[0])}"${c[0]===r.item?' selected':''}>${esc(c[1])}</option>`).join('')}</select><label class="mu">How many <input id="cqq${i}" type="number" min="1" max="50" value="${esc(r.qty)}" style="width:70px"></label><input id="cqn${i}" placeholder="Details for this one (optional)" value="${esc(r.note)}" style="flex:1;min-width:160px">${cq.rows.length>1?`<button class="btn sm" data-a="cqDel" data-i="${i}">✕</button>`:''}</div>`).join('')}
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-a="cqAdd">+ Add another item</button></div>
+    <textarea id="cqd" placeholder="Anything else we should know: songs, style, deadline, links…" style="width:100%;margin-top:10px;min-height:90px">${esc(cq.details)}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn pri" data-a="cqSend">Send to Storya</button><button class="btn" data-a="cqClose">Cancel</button></div></div>`
+   :`<div class="row" style="margin-top:10px"><button class="btn pri" data-a="cqOpen">➕ Ask for more work</button></div>`;
+  return `<div class="pt-box need" style="margin-top:14px"><b>Need more from us?</b><div class="mu" style="font-size:13px">Add anything on any package, as many as you like.</div>${form}${hist?`<div style="margin-top:10px">${hist}</div>`:''}</div>`;
+}
+// ----- monthly target box -----
+function tgSum(uid){
+  const m=today().slice(0,7),cnt=monthCounts(uid,m),mine=tg.filter(x=>x.user_id===uid&&x.qty>0);
+  return {target:mine.reduce((a,x)=>a+x.qty,0),done:mine.reduce((a,x)=>a+(cnt[x.item]||0),0),mine,cnt,m};
+}
+function tgPace(s){const dim=dimOf(s.m),exp=new Date().getDate()/dim*s.target;return {exp,diff:s.done-exp}}
+function tgBox(uid,title){
+  const s=tgSum(uid);if(!s.target)return '';
+  const pc=Math.min(100,Math.round(s.done/s.target*100)),p=tgPace(s);
+  const col=s.done>=s.target||p.diff>=-0.5?'#7FAB3D':p.diff>=-2?'#D2652A':'#ef5b5b';
+  const sq=Math.min(s.target,40);
+  const txt=s.done>=s.target?'🎯 Target reached. Great work!':s.target-s.done<=2?`Almost there: ${s.target-s.done} to go`:p.diff>=-0.5?'On track':'Behind by '+fm0(Math.max(0,Math.round((p.exp-s.done)*10)/10));
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🎯 ${esc(title||'My monthly target')} · ${monthName(s.m)}</h3><div><b style="font-size:22px">${s.done}</b> <span class="mu">/ ${s.target}</span></div></div>
+   <div class="row" style="gap:5px;margin:12px 0 8px">${Array.from({length:sq},(_,i)=>`<span style="width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;${i<s.done?`background:${col};color:#fff`:'border:1.5px solid var(--line)'}">${i<s.done?'✓':''}</span>`).join('')}</div>
+   <div style="height:9px;border-radius:6px;background:var(--line);overflow:hidden"><div style="width:${pc}%;height:100%;background:${col}"></div></div>
+   <div class="mu" style="font-size:13px;margin-top:6px">${txt} · ${s.mine.map(x=>`${(TGI.find(i=>i[0]===x.item)||[0,x.item])[1]} ${s.cnt[x.item]||0}/${x.qty}`).join(' · ')}</div></div>`;
+}
+function tgTeamCard(){
+  if(!isMgr()&&!perms.team)return '';
+  const T=team.filter(t=>t.active&&t.role!=='owner'&&t.role!=='client');
+  return `<div class="card"><h3>🎯 Monthly targets · ${monthName(today().slice(0,7))}</h3><div class="mu" style="font-size:12px;margin-bottom:8px">Type a number to set a target. The box fills as each deliverable is finished.</div><div style="overflow-x:auto"><table><tr><th>Person</th>${TGI.map(i=>`<th>${i[1]}</th>`).join('')}<th>Done / target</th><th style="min-width:130px">Progress</th></tr>${T.map(t=>{const s=tgSum(t.id),pc=s.target?Math.min(100,Math.round(s.done/s.target*100)):0,p=tgPace(s),col=!s.target?'var(--line)':s.done>=s.target||p.diff>=-0.5?'#7FAB3D':p.diff>=-2?'#D2652A':'#ef5b5b';
+    return `<tr><td>${esc(t.name)}</td>${TGI.map(i=>`<td><input type="number" min="0" data-tg="${t.id}|${i[0]}" value="${(tg.find(x=>x.user_id===t.id&&x.item===i[0])||{}).qty||''}" style="width:60px"></td>`).join('')}<td><b>${s.done}</b> / ${s.target||'—'}</td><td><div style="height:9px;border-radius:6px;background:var(--line);overflow:hidden"><div style="width:${pc}%;height:100%;background:${col}"></div></div></td></tr>`}).join('')}</table></div></div>`;
+}
+function capCard(){
+  if(!isMgr())return '';
+  const m=today().slice(0,7),lo=prefNum('cap_min',20),hi=prefNum('cap_max',30);
+  const dn=orders.filter(o=>o.status==='delivered'&&o.finished_at&&monthOf(o.finished_at)===m).length;
+  const act=orders.filter(o=>o.status==='active').length;
+  const tt=team.filter(t=>t.active).reduce((a,t)=>a+tgSum(t.id).target,0);
+  const sc=Math.max(hi,dn,1),pc=v=>Math.min(100,v/sc*100);
+  const col=dn>=lo?'#7FAB3D':'#D2652A';
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🏢 Office capacity · ${monthName(m)}</h3><div><b style="font-size:22px">${dn}</b> <span class="mu">delivered · capacity ${lo}–${hi} orders a month</span></div></div>
+   <div style="position:relative;height:14px;border-radius:8px;background:var(--line);margin:14px 0 6px;overflow:hidden"><div style="width:${pc(dn)}%;height:100%;background:${col}"></div><div style="position:absolute;top:0;bottom:0;left:${pc(lo)}%;width:2px;background:#fff8"></div></div>
+   <div class="mu" style="font-size:13px">${dn>=hi?'The office is at full capacity this month.':dn>=lo?`Normal load reached. Room for ${hi-dn} more.`:`${lo-dn} more to reach the normal load.`} · ${act} in progress now${tt?` · team targets add up to ${tt}`:''}</div></div>`;
+}
+
 // ---------- client portal ----------
 const PSTEPS=[['Received',1],['Editing',2],['Color grading',4],['Final touches',5],['Delivered',8]];
 const pAvg=o=>{const ps=o.parts||[];const v=ps.length?ps.map(p=>p.done?7:Math.min(7,p.stage||0)):[Math.min(7,o.stage||0)];return v.reduce((a,b)=>a+b,0)/v.length};
@@ -1938,7 +2022,7 @@ function portalHtml(){
    <div class="pt-box info"><b>Latest updates</b>${feed.map(f=>`<div class="pt-up"><span>${esc(CL[Math.min(7,f.a.stage||0)])}</span><small class="mu">${esc(nmO(f.o))} · ${agoT(f.a.at)}</small></div>`).join('')||'<div class="mu" style="font-size:13px">Updates will show here.</div>'}</div>
    <div class="pt-box need"><b>Want something changed?</b><div class="mu" style="font-size:13px;margin-top:4px">Once an order is delivered you will see a "Need a change?" box on its card. Write your comments there and the team starts right away.</div></div></div>`;
   return `<div class="pt wide"><div class="pt-head"><div class="brand" style="padding:0"><img src="${LOGO}" alt="">Storya</div><button class="btn sm" data-a="logout">Sign out</button></div>
-   <div class="pt-grid">${lrail}<div class="pt-mid"><div class="pt-hello"><h1>${hi}, ${esc(portal.name)}</h1><div class="mu">${act.length?`We are working on ${act.length} order${act.length>1?'s':''} for you right now.`:'Here is where every one of your orders stands.'}</div></div>
+   <div class="pt-grid">${lrail}<div class="pt-mid"><div class="pt-hello"><h1>${hi}, ${esc(portal.name)}</h1><div class="mu">${act.length?`We are working on ${act.length} order${act.length>1?'s':''} for you right now.`:'Here is where every one of your orders stands.'}</div></div>${ptReq()}
    <h3 class="pt-h">In progress · ${act.length}</h3>${act.map(portalOrder).join('')||'<div class="mu">Nothing in progress right now.</div>'}
    ${dn.length?`<h3 class="pt-h">Delivered · ${dn.length}</h3>${dn.map(portalOrder).join('')}`:''}</div>${right}</div></div>`;
 }
@@ -2293,6 +2377,61 @@ const A={
     const {error}=await sb.rpc('client_amends',{p_order:id,p_part:pid,p_txt:txt});
     if(error)return toast('Could not send: '+error.message);
     await loadPortal();render();toast('Sent ✓ The team will start right away');
+  },
+  // ----- v0.23 actions -----
+  leaveEdit:t=>{le=+t.dataset.id;render()},
+  leaveEditClose:()=>{le=null;render()},
+  async leaveEditSave(t){
+    const r=reqs.find(x=>x.id==t.dataset.id);if(!r)return;
+    const day=$('#le_day').value,at=$('#le_at').value,hrs=parseFloat($('#le_h').value);
+    if(!day||!(hrs>0))return toast('Enter the day and the hours');
+    const makeup=[0,1,2].map(i=>({day:$('#le_md'+i).value,hours:parseFloat($('#le_mh'+i).value)})).filter(m=>m.day&&m.hours>0);
+    const old=r.data||{},data=Object.assign({},old,{day,at,hours:hrs,makeup});
+    const {error}=await sb.from('requests').update({data}).eq('id',r.id);
+    if(error)return toast('Not allowed: '+error.message);
+    if(r.status==='approved'){
+      if(old.day&&old.day!==day)await sb.from('day_marks').delete().eq('user_id',r.from_user).eq('day',old.day).eq('kind','permission');
+      await sb.from('day_marks').upsert({user_id:r.from_user,day,kind:'permission',note:'Early leave'+(at?' '+at:'')},{onConflict:'user_id,day,kind'});
+    }
+    await tell([r.from_user],`✏️ Your early leave was corrected by the admin: ${fdate(day)}${at?' at '+at:''}, ${hrs} h${makeup.length?'. Make-up: '+makeup.map(m=>fdate(m.day)+' +'+m.hours+'h').join(', '):'. No make-up days.'}`);
+    le=null;toast('Saved. '+ename(r.from_user)+' was told.');await reload();
+  },
+  cqOpen:()=>{cq={title:'',wedding:'',details:'',rows:[{item:'film_3_4',qty:1,note:''}]};render()},
+  cqClose:()=>{cq=null;render()},
+  cqAdd:()=>{cqSave();cq.rows.push({item:'reel1',qty:1,note:''});render()},
+  cqDel:t=>{cqSave();cq.rows.splice(+t.dataset.i,1);render()},
+  async cqSend(){
+    cqSave();
+    if(!cq.title.trim())return toast('Please write a title');
+    const items=cq.rows.map(r=>({item:r.item,qty:Math.max(1,Math.min(50,parseInt(r.qty)||1)),note:(r.note||'').trim()})).filter(r=>r.item);
+    if(!items.length)return toast('Choose at least one item');
+    const {error}=await sb.rpc('client_request_send',{p_title:cq.title.trim(),p_wedding:cq.wedding||null,p_items:items,p_details:(cq.details||'').trim()});
+    if(error)return toast('Could not send: '+error.message);
+    cq=null;await loadPortal();render();toast('Sent ✓ We will confirm it shortly');
+  },
+  async cqOk(t){
+    const q=creqs.find(x=>x.id==t.dataset.id);if(!q)return;
+    const ed=$('#cqe'+q.id).value||null,note=($('#cqr'+q.id).value||'').trim()||null;
+    const rows=(q.items||[]),kinds=[];
+    rows.forEach(i=>{for(let k=0;k<(+i.qty||1);k++)kinds.push(i.item==='other'?(i.note||'Other'):ILBL(i.item))});
+    const nt=[q.details||'',...rows.filter(i=>i.note&&i.item!=='other').map(i=>ILBL(i.item)+': '+i.note)].filter(Boolean).join('\n');
+    const {data,error}=await sb.from('orders').insert({client_id:q.client_id,title:q.title||'Client request',wedding_date:q.wedding_date||null,kinds,editor_id:ed,notes:nt||null,source:'client request',stage:0}).select().single();
+    if(error)return toast('Could not create the order: '+error.message);
+    if(ed){
+      const pr=rows.filter(i=>i.item!=='other'&&ITEMS.some(x=>x[0]===i.item)).flatMap(i=>Array.from({length:+i.qty||1},()=>({order_id:data.id,item:i.item,editor_id:ed})));
+      if(pr.length){const r2=await sb.from('order_parts').insert(pr);if(r2.error)toast('Order added, but deliverables failed: '+r2.error.message)}
+    }
+    await sb.from('order_history').insert({order_id:data.id,stage:0,editor_id:ed,note:'Client request approved'});
+    await sb.from('client_requests').update({status:'approved',reply:note,order_id:data.id,resolved_at:new Date().toISOString()}).eq('id',q.id);
+    if(ed)await tell([ed],`🎬 New order "${q.title||''}" (${cname(q.client_id)}): ${kinds.join(', ')}`);
+    toast('Approved. The order was created.');await reload();
+  },
+  async cqNo(t){
+    const q=creqs.find(x=>x.id==t.dataset.id);if(!q)return;
+    const note=($('#cqr'+q.id).value||'').trim()||null;
+    const {error}=await sb.from('client_requests').update({status:'rejected',reply:note,resolved_at:new Date().toISOString()}).eq('id',q.id);
+    if(error)return toast('Not allowed: '+error.message);
+    toast('Declined');await reload();
   },
   // ----- v0.21 actions -----
   xpTog:t=>{const id=+t.dataset.id,w=$('#xp'+id);if(!w)return;const on=w.classList.toggle('open');on?xo.add(id):xo.delete(id);t.classList.toggle('open',on)},
