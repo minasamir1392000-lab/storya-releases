@@ -126,6 +126,22 @@ details.card summary{outline:none}
 .pt-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:14px}
 .pt-stats div{background:#1a1a20;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.pt-stats b{font-size:20px;display:block}.pt-stats small{color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 .pt-d{display:grid;grid-template-columns:34px 1fr 44px;gap:12px;align-items:center}.pt-d>b{text-align:right;font-weight:500;color:var(--mu)}.pt-d .pt-bar{margin-top:6px}
+.dv{margin:14px 0 4px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:linear-gradient(180deg,rgba(155,63,208,.10),transparent)}
+.dv-road{position:relative;height:84px;border-bottom:3px dashed rgba(255,255,255,.18);overflow:hidden}
+.dv svg{position:absolute;bottom:0}
+.dv-bike{left:calc(100% - 250px);width:130px;height:76px}
+.dv-box{left:calc(100% - 110px);width:84px;height:70px}
+.dv-lid{transform-box:fill-box;transform-origin:100% 100%;transform:rotate(105deg)}
+.dv-items{margin-top:10px}.dv-items>div{margin-top:8px}
+.dv.anim .dv-bike{animation:dvride 2.2s cubic-bezier(.2,.7,.3,1) both}
+.dv.anim .dv-lid{animation:dvlid .7s ease-out 2.3s both}
+.dv.anim .dv-items{animation:dvfade .6s ease-out 3s both}
+.dv.anim .dv-wl{animation:dvspin .5s linear 4 }
+@keyframes dvride{from{transform:translateX(-120%)}to{transform:translateX(0)}}
+@keyframes dvlid{from{transform:rotate(0)}to{transform:rotate(105deg)}}
+@keyframes dvfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes dvspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.dv.anim *{animation:none!important}}
 .pt-ok{font-size:11px;color:#9bd16b;font-weight:500}
 .pt-crew{margin:18px 0 4px}.pt-p{display:flex;align-items:center;gap:8px;background:#1a1a20;border:1px solid var(--line);border-radius:99px;padding:4px 14px 4px 4px;font-size:13px}
 .pt-pt{padding:8px 0;border-top:1px solid #2f2f38}.pt-pt:first-of-type{border-top:0}.pt-pt.res{opacity:.65}
@@ -378,7 +394,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([creqs,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.24.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.25.2',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1361,6 +1377,7 @@ function render(){
   if(ck)modal+=ckModal();
   if(co)modal+=coModal();
   if(rv)modal+=rvModal();
+  if(dlk)modal+=linkModal();
   if(am)modal+=amModal();
   const mm=$('main'),keep=mm&&lastTab===tab?mm.scrollTop:0,md=document.querySelector('.modal>div'),mkeep=md?md.scrollTop:0;
   app.innerHTML=`<div class="shell"><aside><div class="brand"><img src="icon-192.png" alt="">Storya</div>
@@ -2038,6 +2055,33 @@ function myHoursCard(){
   <table><tr><th>Day</th><th>In</th><th>Worked</th><th></th></tr>${rows.map(r=>`<tr><td>${fdate(r.d)}</td><td>${r.inAt?clock(r.inAt):'—'}</td><td>${fh(r.got)}</td><td class="${r.diff<0&&r.d!==td?'late':'mu'}">${r.d===td?(r.diff<0?'left today: '+fh(-r.diff):'8 h done ✓'):r.diff<0?'short '+fh(-r.diff):r.diff>0?'+'+fh(r.diff):'✓'}</td></tr>`).join('')}</table></div>`;
 }
 
+// ---------- v0.25: delivery link ----------
+let dlk=null;
+const DMETH=[['link','Drive link'],['office','Delivered at the office'],['flash','Flash drive'],['other','Other']];
+function dmTxt(m,d,note){const l={office:'Delivered at the office',flash:'Handed over on a flash drive',other:note||'Delivered'}[m]||'Delivered';return l+(d?' · '+fdate(d):'')+(m==='other'||!note?'':' · '+note)}
+function linkModal(){
+  if(!dlk)return '';
+  const p=dlk.k==='part'?parts.find(x=>x.id===dlk.id):orders.find(x=>x.id===dlk.id),o=dlk.k==='part'?orders.find(x=>x.id===p.order_id):p;
+  const m=dlk.method||'link';
+  return `<div class="modal"><div style="width:520px;max-width:92vw"><h3 style="margin-top:0">Deliver to the client</h3><div class="mu" style="margin-bottom:10px">${esc(dlk.k==='part'?ILBL(p.item):'')} · ${esc(o.title||'')} · ${esc(cname(o.client_id))}</div>
+   <div class="mu" style="font-size:13px;margin-bottom:6px">How does the client get the finished work?</div>
+   <select id="dlk_m" onchange="A.linkRefresh()" style="width:100%">${DMETH.map(x=>`<option value="${x[0]}"${x[0]===m?' selected':''}>${x[1]}</option>`).join('')}</select>
+   ${m==='link'?`<input id="dlk_url" placeholder="https://drive.google.com/..." style="width:100%;margin-top:8px" value="${esc(dlk.url||'')}"><div class="mu" style="font-size:12px;margin-top:4px">It appears on the client page right away.</div>`:`<input id="dlk_note" placeholder="${m==='other'?'Write how it was delivered':'Note (optional)'}" style="width:100%;margin-top:8px" value="${esc(dlk.note||'')}">`}
+   <label class="mu" style="display:block;margin-top:8px">Delivery date <input id="dlk_d" type="date" value="${esc(dlk.date||today())}"></label>
+   <div class="row" style="margin-top:12px"><button class="btn pri" data-a="linkGo">${m==='link'?'Send to client &amp; finish':'Mark delivered &amp; finish'}</button><button class="btn" data-a="linkClose">Cancel</button></div></div></div>`;
+}
+const isUrl=u=>/^https?:\/\/[^\s]+\.[^\s]+/i.test(u);
+function dvPanel(o,ps){
+  const its=[];
+  ps.forEach(p=>{if(p.link||p.dmethod)its.push({t:p.label||ILBL(p.item)||'',l:p.link,m:p.dmethod,d:p.ddate})});
+  if(o.delivery_link||o.delivery_method)its.push({t:'',l:o.delivery_link,m:o.delivery_method,d:o.ddate});
+  if(!its.length)return '';
+  const key='dlv_'+o.id+'_'+its.length;let seen=false;
+  try{seen=!!localStorage.getItem(key);if(!seen)setTimeout(()=>{try{localStorage.setItem(key,'1')}catch(e){}},6000)}catch(e){}
+  const bike='<svg class="dv-bike" viewBox="0 0 130 76"><g fill="none" stroke="#e9e6f5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 56 L50 56 L62 36 L84 36 M84 36 L96 56 M62 36 L58 26 L68 24"/><path d="M84 36 L80 24 L92 22"/></g><rect x="6" y="14" width="36" height="28" rx="4" fill="#9B3FD0"/><rect x="6" y="14" width="36" height="6" rx="3" fill="#7b2fb0"/><circle cx="62" cy="14" r="7" fill="#f2c9a0"/><path d="M54 20 L70 20 L72 34 L56 34 Z" fill="#D2652A"/><g class="dv-wl" style="transform-box:fill-box;transform-origin:center"><circle cx="26" cy="58" r="12" fill="#1c1a24" stroke="#e9e6f5" stroke-width="3"/><path d="M26 48 V68 M16 58 H36" stroke="#e9e6f5" stroke-width="2"/></g><g class="dv-wl" style="transform-box:fill-box;transform-origin:center"><circle cx="100" cy="58" r="12" fill="#1c1a24" stroke="#e9e6f5" stroke-width="3"/><path d="M100 48 V68 M90 58 H110" stroke="#e9e6f5" stroke-width="2"/></g></svg>';
+  const box='<svg class="dv-box" viewBox="0 0 84 70"><rect x="6" y="28" width="72" height="40" rx="4" fill="#B8873F"/><rect x="36" y="28" width="12" height="40" fill="#E2B766"/><g class="dv-lid"><rect x="6" y="18" width="72" height="12" rx="3" fill="#D3A24F"/><rect x="36" y="18" width="12" height="12" fill="#E2B766"/></g></svg>';
+  return `<div class="dv${seen?'':' anim'}"><b style="display:block;margin-bottom:4px">🛵 Your order has been delivered</b><div class="dv-road">${bike}${box}</div><div class="dv-items">${its.map(x=>`<div>${x.t?`<span class="mu">${esc(x.t)}</span><br>`:''}${x.l?`<a class="btn sm pri" href="${esc(x.l)}" target="_blank" rel="noopener">📥 Open your files</a>`:`<span class="pt-ok" style="font-size:13px">✅ ${esc(dmTxt(x.m,x.d))}</span>`}</div>`).join('')}</div></div>`;
+}
 // ---------- client portal ----------
 const PSTEPS=[['Received',1],['Editing',2],['Color grading',4],['Final touches',5],['Delivered',8]];
 const pAvg=o=>{const ps=o.parts||[];const v=ps.length?ps.map(p=>p.done?7:Math.min(7,p.stage||0)):[Math.min(7,o.stage||0)];return v.reduce((a,b)=>a+b,0)/v.length};
@@ -2080,7 +2124,7 @@ function portalOrder(o){
     return (hist?`<div class="pt-box info" style="margin-top:12px"><b>↩ Your change requests</b>${hist}</div>`:'')+form;
   })();
   return `<div class="pt-card" id="pto${o.id}"><div class="pt-top"><div>${ring(pct,done)}</div><div style="flex:1;min-width:200px"><div class="pt-t">${esc(title)}</div><div class="pt-when${late?' late':''}">${esc(when)}${late?' · a little behind, we will keep you posted':''}</div><div style="margin-top:8px"><button class="btn sm" data-a="cqOpen" data-o="${o.id}">➕ Add to this order</button></div></div></div>
-   ${live}${stat}<div class="pt-steps">${steps}</div>${dls}
+   ${live}${stat}<div class="pt-steps">${steps}</div>${dls}${dvPanel(o,ps)}
    ${need.length?`<div class="pt-box need"><b>📌 We need from you</b>${need.map(n=>`<div>${esc(n.body)}</div>`).join('')}</div>`:''}
    ${ptx}
    ${oth.length?`<div class="pt-box info"><b>💬 Notes from our team</b>${oth.map(n=>`<div>${n.kind==='issue'?'⚠️ ':''}${esc(n.body)}</div>`).join('')}</div>`:''}
@@ -2368,7 +2412,9 @@ const A={
     await reload();
   },
   async deliver(t){
-    const o=orders.find(x=>x.id==t.dataset.id),c=await doDeliver(o);
+    const o=orders.find(x=>x.id==t.dataset.id);
+    if(!t.link&&!o.delivery_link&&!o.delivery_method&&!parts.some(x=>x.order_id===o.id)){dlk={k:'order',id:o.id};render();return}
+    const c=await doDeliver(o);
     toast(c?`Finished · ${money(c.total)} · added to the billing queue`:'Finished · sent to the billing queue');
     await reload();
   },
@@ -3057,9 +3103,24 @@ const A={
     await sb.from('order_history').insert({order_id:p.order_id,stage:s,editor_id:p.editor_id,note:'Part: '+ILBL(p.item)});
     await syncOrder(p.order_id);await reload();
   },
+  linkClose:()=>{dlk=null;render()},
+  linkRefresh:()=>{if(!dlk)return;dlk.method=$('#dlk_m').value;if($('#dlk_url'))dlk.url=$('#dlk_url').value;if($('#dlk_note'))dlk.note=$('#dlk_note').value;dlk.date=$('#dlk_d').value;render()},
+  async linkGo(){
+    const m=$('#dlk_m').value,u=($('#dlk_url')?$('#dlk_url').value:'').trim(),note=($('#dlk_note')?$('#dlk_note').value:'').trim(),d=$('#dlk_d').value||today();
+    if(m==='link'&&!isUrl(u))return toast('Paste a full link that starts with https://');
+    if(m==='other'&&!note)return toast('Write how it was delivered');
+    const dl={method:m,url:m==='link'?u:null,note,date:d};
+    const k=dlk;dlk=null;
+    if(k.k==='part')return A.partDone({dataset:{id:k.id},dl});
+    const o=orders.find(x=>x.id===k.id);
+    const {error}=await sb.from('orders').update({delivery_link:dl.url,delivery_method:m,delivery_date:d}).eq('id',o.id);
+    if(error){dlk=k;return toast('Not allowed: '+error.message)}
+    o.delivery_link=dl.url;o.delivery_method=m;return A.deliver({dataset:{id:o.id},link:true});
+  },
   async partDone(t){
     const p=parts.find(x=>x.id==t.dataset.id);
-    const {error}=await sb.from('order_parts').update({done:true,stage:7,hold_reason:null}).eq('id',p.id);
+    if(!t.dl){dlk={k:'part',id:p.id};render();return}
+    const {error}=await sb.from('order_parts').update({done:true,stage:7,hold_reason:null,delivery_link:t.dl.url,delivery_method:t.dl.method,delivery_date:t.dl.date,delivery_at:new Date().toISOString()}).eq('id',p.id);
     if(error)return toast('Not allowed');
     await sb.from('order_history').insert({order_id:p.order_id,stage:7,editor_id:p.editor_id,note:'Part finished: '+ILBL(p.item)});
     p.done=true;
