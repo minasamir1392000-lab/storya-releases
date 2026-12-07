@@ -142,6 +142,11 @@ details.card summary{outline:none}
 @keyframes dvfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes dvspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.dv.anim *{animation:none!important}}
+body:has(.mini){overflow:hidden}
+.mini{padding:10px 12px;height:100vh;overflow:hidden}
+.mini-top{display:flex;align-items:center;gap:6px}
+.mini-st{margin:8px 0 6px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.mini-n{display:flex;gap:18px}.mini-n span{display:block;font-size:11px;color:var(--mu,#8b8b99)}.mini-n b{font-size:20px}
 #kb{position:fixed;left:0;right:0;bottom:0;height:0;z-index:70;pointer-events:none}
 .kb-f{position:absolute;bottom:6px;width:72px;height:132px}
 .kb-c{position:absolute;left:0;bottom:0;width:72px;height:132px;image-rendering:pixelated;pointer-events:auto;cursor:pointer}
@@ -414,7 +419,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([creqs,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.27.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.28.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1401,10 +1406,11 @@ function render(){
   if(rv)modal+=rvModal();
   if(dlk)modal+=linkModal();
   if(am)modal+=amModal();
+  if(miniOn&&!isClient()&&window.storya&&window.storya.mini){app.innerHTML=miniHtml();return}
   const mm=$('main'),keep=mm&&lastTab===tab?mm.scrollTop:0,md=document.querySelector('.modal>div'),mkeep=md?md.scrollTop:0;
   app.innerHTML=`<div class="shell"><aside><div class="brand"><img src="icon-192.png" alt="">Storya</div>
    ${tabs.map(t=>`<button class="nav${tab===t?' on':''}" data-a="tab" data-t="${t}"><i></i>${TITLES[t]}${t==='messages'&&nUnread?` <span class="chip" style="background:#ef5b5b;margin-left:6px">${nUnread}</span>`:''}</button>`).join('')}
-   <div class="me"><div class="row" style="flex-wrap:nowrap;gap:10px">${av(tm(me.id)||me,40)}<div style="min-width:0"><b>${esc(dname(me))}</b><span>${esc(roleLbl(me.role))}</span></div></div><div class="row" style="margin-top:10px"><label class="btn sm" style="cursor:pointer" title="Upload your own photo">📷<input type="file" accept="image/*" data-photo="1" hidden></label><button class="btn sm" data-a="logout">Sign out</button></div></div></aside>
+   <div class="me"><div class="row" style="flex-wrap:nowrap;gap:10px">${av(tm(me.id)||me,40)}<div style="min-width:0"><b>${esc(dname(me))}</b><span>${esc(roleLbl(me.role))}</span></div></div><div class="row" style="margin-top:10px"><label class="btn sm" style="cursor:pointer" title="Upload your own photo">📷<input type="file" accept="image/*" data-photo="1" hidden></label>${miniBtn()}<button class="btn sm" data-a="logout">Sign out</button></div></div></aside>
    <main><div class="mebar">${av(tm(me.id)||me,34)}<b>${esc(dname(me))}</b><span style="flex:1"></span><label class="btn sm" style="cursor:pointer">📷<input type="file" accept="image/*" data-photo="1" hidden></label><button class="btn sm" data-a="logout">Sign out</button></div>${updBanner()}${offline?'<div class="banner">📴 No internet. You are seeing saved data. Check in, breaks and check out are saved on this device and sent automatically when the internet comes back. Everything else needs a connection.</div>':''}${inboxHtml()}<h1>${TITLES[tab]}</h1>${v}</main></div>${modal}`;
   const mm2=$('main');if(mm2&&keep)mm2.scrollTop=keep;
   const md2=document.querySelector('.modal>div');if(md2&&mkeep)md2.scrollTop=mkeep;
@@ -2108,6 +2114,16 @@ function dvPanel(o,ps){
   const box='<svg class="dv-box" viewBox="0 0 84 70"><rect x="6" y="28" width="72" height="40" rx="4" fill="#B8873F"/><rect x="36" y="28" width="12" height="40" fill="#E2B766"/><g class="dv-lid"><rect x="6" y="18" width="72" height="12" rx="3" fill="#D3A24F"/><rect x="36" y="18" width="12" height="12" fill="#E2B766"/></g></svg>';
   return `<div class="dv${seen?'':' anim'}"><b style="display:block;margin-bottom:4px">🛵 Your order has been delivered</b><div class="dv-road">${bike}${box}</div><div class="dv-items">${its.map(x=>`<div>${x.t?`<span class="mu">${esc(x.t)}</span><br>`:''}${x.l?`<a class="btn sm pri" href="${esc(x.l)}" target="_blank" rel="noopener">📥 Open your files</a>`:`<span class="pt-ok" style="font-size:13px">✅ ${esc(dmTxt(x.m,x.d))}</span>`}</div>`).join('')}</div></div>`;
 }
+// ---------- v0.28: mini mode (small always-on-top window, desktop app only) ----------
+let miniOn=false;
+const miniBtn=()=>window.storya&&window.storya.mini?'<button class="btn sm" data-a="miniOn" title="Small window that stays on top">▭ Mini</button>':'';
+function miniHtml(){
+  const s=stateOf(me.id),L={working:['Working','#7FAB3D'],break:['On break','#e0a93b'],meeting:['In a meeting','#6aa6e8'],left:['Checked out','#6b6b78'],none:['Not checked in','#6b6b78']}[s.st]||['—','#6b6b78'];
+  const left=Math.max(0,8*36e5-s.ms);
+  return `<div class="mini"><div class="mini-top"><b>Storya</b><span style="flex:1"></span><button class="btn sm" data-a="miniOff">⤢ Expand</button></div>
+  <div class="mini-st"><span class="dot" style="background:${L[1]}"></span>${L[0]}</div>
+  <div class="mini-n"><div><span>Today</span><b>${dur(s.ms)}</b></div><div><span>Left</span><b>${s.st==='none'?'—':dur(left)}</b></div></div></div>`;
+}
 // ---------- v0.27: pixel buddy (8-bit version of each person, made from their profile photo) ----------
 const KB={x:140,dir:1,st:'idle',until:0,pose:'stand',f:0,say:'',typed:0,key:'',cv:null,el:null,talkUntil:0,react:null,nextTalk:0,vis:null,loopT:null,lastMove:0,zz:false};
 const kbLS=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
@@ -2128,10 +2144,68 @@ function kFace(t){
   im.onerror=()=>{const i2=new Image();i2.onload=()=>paint(i2);i2.src=u};
   im.src=u;return c;
 }
+// hand-made characters, drawn from each person's real features
+const KCHARS=[
+ {re:/mina|مينا|owner/i,own:1,spec:{skin:'#b9774e',skin2:'#a5663f',hair:'#1d1713',hs:'short',beard:'full',beardc:'#241c17',glasses:'clear',gcol:'#e3e7ea'},shirt:'#16151c'},
+ {re:/ner?min|نرمين/i,spec:{skin:'#d9a27f',skin2:'#c78c69',hair:'#231712',hs:'curlyLong',fem:1,lips:'#b4505a',blush:1},shirt:'#6f8fb5'},
+ {re:/carol|كارول/i,spec:{skin:'#e8b894',skin2:'#d6a27d',hair:'#3a2118',hs:'long',fem:1,lips:'#c4505a'},shirt:'#1c1a22'},
+ {re:/jess?i|جيسي|جيسى/i,spec:{skin:'#e2b08a',skin2:'#cf9a75',hair:'#2a1a14',hs:'long',fem:1,lips:'#b4605a'},shirt:'#c8a58f'},
+ {re:/kar[ei]n|كارين/i,spec:{skin:'#c4895f',skin2:'#b17650',hair:'#2e2420',hs:'long',fem:1,freck:1,lips:'#b4505a'},shirt:'#e8b7c6'},
+ {re:/germin|jermin|جرمين|جيرمين/i,spec:{skin:'#e5ae8e',skin2:'#d29a7a',hair:'#4a2b24',hs:'bob',fem:1,blush:1,lips:'#c4303f'},shirt:'#1d3b3a'},
+ {re:/yous+[ei]?f|usef|يوسف/i,spec:{skin:'#c98a62',skin2:'#b5764f',hair:'#1c1714',hs:'quiff',glasses:'sun',gcol:'#c9b37a',beard:'goatee',beardc:'#2a201a'},shirt:'#e6e0d2'},
+ {re:/jov[ae]n|جوفان|جوفاني|جوفانى/i,spec:{skin:'#c8895d',skin2:'#b5764c',hair:'#2a1b12',hs:'curly',lips:'#a5584c'},shirt:'#f1f1f1'},
+ {re:/pola|بولا/i,spec:{skin:'#c08760',skin2:'#ac744c',hair:'#1a1410',hs:'quiff',glasses:'sun',gcol:'#d1b983',beard:'goatee',beardc:'#2a1c14'},shirt:'#5a5f6b'}
+];
+function kChar(t){
+  const nm=[t.name,t.full_name,t.username].filter(Boolean).join(' ');
+  const c=KCHARS.find(c=>!c.own&&c.re.test(nm));if(c)return c;
+  return t.role==='owner'?KCHARS[0]:null;
+}
+function kHead(x,ox,oy,S,talk){
+  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(ox+a,oy+b,w,h)};
+  const K='#1c1a24',H=S.hair,hs=S.hs||'short';
+  const long=hs==='long'||hs==='curlyLong'||hs==='bob';
+  // hair behind the face
+  if(long){const e=hs==='bob'?12:19,w=hs==='curlyLong'?3:2;
+    R(-1-w+1,0,w+1,e,K);R(14,0,w+1,e,K);
+    R(-w+1,0,w,e-1,H);R(14,0,w,e-1,H);
+    if(hs==='curlyLong'){for(let i=2;i<e-1;i+=3){R(-w,i,1,1,H);R(14+w,i,1,1,H)}}}
+  R(-1,-1,16,16,K);R(0,0,14,14,S.skin);R(0,10,14,4,S.skin2);
+  R(-1,5,1,3,S.skin);R(14,5,1,3,S.skin);
+  // top hair
+  if(hs==='short'){R(3,-1,8,1,H);R(2,0,10,1,H);R(4,1,6,1,H);R(0,1,2,3,H);R(12,1,2,3,H);R(4,-2,1,1,H);R(7,-2,2,1,H);R(10,-2,1,1,H)}
+  else if(hs==='quiff'){R(2,-2,10,2,H);R(3,-3,7,1,H);R(1,0,12,2,H);R(0,1,2,3,H);R(12,1,2,3,H)}
+  else if(hs==='curly'){R(2,-2,10,3,H);R(1,0,12,2,H);R(0,1,2,3,H);R(12,1,2,3,H);R(3,-3,2,1,H);R(7,-3,3,1,H);R(5,2,4,1,H)}
+  else if(hs==='curlyLong'){R(0,-2,14,4,H);R(-1,0,2,4,H);R(13,0,2,4,H);R(2,-3,3,1,H);R(7,-3,4,1,H);R(1,2,3,1,H);R(10,2,3,1,H)}
+  else if(hs==='long'||hs==='bob'){R(0,-2,14,3,H);R(0,1,3,2,H);R(11,1,3,2,H);R(1,-3,12,1,H);R(6,-2,2,2,S.skin);R(3,1,3,1,H);R(8,1,3,1,H)}
+  // brows
+  R(2,3,4,1,S.brow||H);R(8,3,4,1,S.brow||H);
+  // eyes (hidden by sunglasses)
+  if(S.glasses!=='sun'){R(3,5,2,2,'#241a14');R(9,5,2,2,'#241a14');R(3,5,1,1,'#fff');R(9,5,1,1,'#fff');
+    if(S.fem){R(2,4,1,1,'#241a14');R(11,4,1,1,'#241a14')}}
+  R(6,6,2,3,S.skin2);
+  if(S.freck){[[2,7],[4,8],[9,8],[11,7],[3,8],[10,7]].forEach(p=>R(p[0],p[1],1,1,S.skin2))}
+  if(S.blush){R(1,8,3,1,'#e98a86');R(10,8,3,1,'#e98a86')}
+  // beard
+  const B=S.beardc;
+  if(S.beard==='full'){R(0,7,2,7,B);R(12,7,2,7,B);R(1,9,12,5,B);R(2,8,3,1,B);R(9,8,3,1,B);R(3,8,8,1,B);R(0,13,14,1,K)}
+  else if(S.beard==='goatee'){R(3,8,8,1,B);R(4,9,1,1,B);R(9,9,1,1,B);R(5,11,4,3,B);R(6,13,2,1,K);R(0,9,1,3,B);R(13,9,1,3,B)}
+  // mouth
+  const lip=S.lips||'#7a3a30';
+  if(S.beard==='full'){ if(talk){R(4,10,6,3,'#6b1c1c');R(5,10,4,1,'#fff')} else{R(5,10,4,1,'#fff');R(4,11,6,1,lip);R(3,10,1,1,B);R(10,10,1,1,B)} }
+  else if(S.beard==='goatee'){ if(talk){R(4,10,6,2,'#6b1c1c');R(5,10,4,1,'#fff')} else{R(5,10,4,1,lip)} }
+  else { if(talk){R(4,10,6,3,'#6b1c1c');R(5,10,4,1,'#fff')} else{R(4,10,6,1,'#fff');R(4,11,6,1,lip);R(3,10,1,1,lip);R(10,10,1,1,lip)} }
+  // glasses
+  if(S.glasses){const G=S.gcol||'#e3e7ea',sun=S.glasses==='sun';
+    if(sun){R(1,4,5,3,'#1b1f24');R(8,4,5,3,'#1b1f24');R(1,3,5,1,G);R(8,3,5,1,G);R(6,4,2,1,G);R(2,4,1,1,'#3b4a52');R(9,4,1,1,'#3b4a52')}
+    else{R(1,4,5,1,G);R(1,7,5,1,G);R(1,4,1,4,G);R(5,4,1,4,G);R(8,4,5,1,G);R(8,7,5,1,G);R(8,4,1,4,G);R(12,4,1,4,G);R(6,5,2,1,G)}}
+}
+
 function kLook(t){
   const h=new Date().getHours(),col=hue(t.id||t.name||'x');
-  const pj=h>=23||h<6;
-  return {shirt:pj?'#9ec9f0':col,pants:pj?'#7fa8d4':'#2b2838',skin:'#f2c9a0',pj,id:t.id||t.name||'x',face:kFace(t),ini:((t.name||'?').trim()[0]||'?').toUpperCase(),col};
+  const pj=h>=18||h<6;
+  const ch=kChar(t),spec=ch&&ch.spec;
+  return {spec,shirt:pj?'#9ec9f0':(ch&&ch.shirt)||col,pants:pj?'#7fa8d4':'#2b2838',skin:spec?spec.skin:'#f2c9a0',pj,id:t.id||t.name||'x',face:kFace(t),ini:((t.name||'?').trim()[0]||'?').toUpperCase(),col};
 }
 function kDraw(cv,L,pose,f,talk){
   const x=cv.getContext('2d');x.clearRect(0,0,24,44);x.imageSmoothingEnabled=false;
@@ -2156,12 +2230,14 @@ function kDraw(cv,L,pose,f,talk){
   else{const sw=walk?(f%2?2:-2):0;arm(3,Y+13-bob,3,11,Y+23-bob+sw);arm(18,Y+13-bob,3,11,Y+23-bob-sw)}
   // head
   const hx=6,hy=Y-bob+(pose==='crack'&&f%2?1:0);
-  R(hx-1,hy-1,14,14,K);
+  if(L.spec){kHead(x,5,hy-2,L.spec,talk||pose==='scream'||pose==='wave')}
+  else{R(hx-1,hy-1,14,14,K);
   if(L.face)x.drawImage(L.face,0,0,12,12,hx,hy,12,12);else{R(hx,hy,12,12,sk);R(hx+3,hy+4,2,2,K);R(hx+7,hy+4,2,2,K);R(hx+3,hy+9,6,1,'#a0463c')}
   if(talk&&f%2)R(hx+4,hy+8,4,3,'#7a1f1f');
   if(pose==='scream'){R(hx+3,hy+7,6,5,'#7a1f1f');R(hx+3,hy-4,1,2,'#8fd3ff');R(hx+9,hy-3,1,2,'#8fd3ff')}
   if(pose==='bang'){R(hx+2,hy+3,3,1,K);R(hx+7,hy+3,3,1,K);R(hx+1,hy-3,2,2,'#ffd24a');R(hx+9,hy-4,2,2,'#ffd24a')}
   if(L.pj){R(hx,hy-3,12,3,'#9ec9f0');R(hx+8,hy-6,4,3,'#ffffff');R(hx+10,hy-8,2,2,'#fff')}
+  }
 }
 function kEl(id,L){
   const root=document.getElementById('kb');
@@ -2299,6 +2375,7 @@ function buddyForMsg(m){
 }
 function buddyTick(){
   if(!me||isClient())return;
+  if(miniOn){try{render()}catch(e){}}
   if(kbEnabled()&&!KB.loopT)kbStart();
   if(!kbEnabled()&&KB.loopT)kbStop();
   let last=0;try{last=+localStorage.getItem('bd_last')||0}catch(e){}
@@ -2893,6 +2970,8 @@ const A={
   async rmDel(t){await sb.from('reminders').delete().eq('id',t.dataset.id);await reload()},
   // profile
   pfAdd:t=>{const i=$('#'+pfLast);if(!i)return;const cur=skl(i.value);if(!cur.map(x=>x.toLowerCase()).includes(t.dataset.s.toLowerCase()))cur.push(t.dataset.s);i.value=cur.join(', ')},
+  miniOn(){miniOn=true;try{window.storya.mini(true)}catch(e){}render()},
+  miniOff(){miniOn=false;try{window.storya.mini(false)}catch(e){}render()},
   kbOn(){kbSet('kb_off','0');kbStart();render()},
   kbOff(){kbSet('kb_off','1');kbStop();render()},
   kbChat(t){kbSet('kb_chat',t.dataset.k);KB.nextTalk=0;render()},

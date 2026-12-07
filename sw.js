@@ -1,5 +1,5 @@
-// Storya service worker v0.27.1: keeps the app shell available offline; data always comes from Supabase.
-const C='storya-0.27.1',SHELL=['./','index.html','config.js','import-data.js','icon-192.png','manifest.webmanifest'];
+// Storya service worker v0.28.0: keeps the app shell available offline; data always comes from Supabase.
+const C='storya-0.28.0',SHELL=['./','index.html','config.js','import-data.js','icon-192.png','manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
