@@ -142,53 +142,26 @@ details.card summary{outline:none}
 @keyframes dvfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes dvspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.dv.anim *{animation:none!important}}
-#bdy{position:fixed;right:22px;bottom:0;width:130px;height:210px;z-index:70;pointer-events:none;transform:translateY(115%);transition:transform .45s cubic-bezier(.2,.8,.3,1)}
-#bdy.bd-on{transform:none}#bdy.bd-off{transform:translateY(115%)}
-.bd-fig{position:absolute;left:50%;bottom:0;width:100px;height:170px;margin-left:-50px;transform:scale(var(--s,1));transform-origin:50% 100%}
-.bd-head{position:absolute;left:50%;top:42px;width:58px;height:58px;margin-left:-29px;margin-top:0;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.4);z-index:2;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:24px}
-.bd-svg{position:absolute;left:0;bottom:0;width:100px;height:130px;overflow:visible}
-.bd-svg *{transition:none}
-.bd-cup{display:none}
-.bd-say{position:absolute;right:104px;bottom:128px;max-width:210px;min-width:60px;background:#fff;color:#1c1a24;border-radius:14px 14px 4px 14px;padding:8px 11px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-.bd-wall{position:absolute;right:-22px;top:20px;bottom:0;width:22px;background:repeating-linear-gradient(0deg,#6b5b4b 0 14px,#7d6b59 14px 16px);border-radius:4px 0 0 0}
-.bd-star{position:absolute;right:6px;top:40px;color:#ffd24a;font-size:18px;animation:bdstar .5s steps(2) infinite}
-@keyframes bdstar{50%{opacity:.2;transform:scale(1.3)}}
-/* poses */
-.p-wave .bd-ra{animation:bdwave .5s ease-in-out infinite alternate;transform:rotate(-150deg)}
-@keyframes bdwave{from{transform:rotate(-135deg)}to{transform:rotate(-175deg)}}
-.p-wave .bd-fig,.p-wave{animation:none}
-.p-coffee .bd-cup{display:block}
-.p-coffee .bd-ra{animation:bdsip 1.4s ease-in-out infinite alternate}
-@keyframes bdsip{from{transform:rotate(95deg)}to{transform:rotate(160deg)}}
-.p-stretch .bd-la{transform:rotate(175deg)}.p-stretch .bd-ra{transform:rotate(-175deg)}
-.p-stretch .bd-tor{animation:bdlean 1.6s ease-in-out infinite alternate}
-@keyframes bdlean{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
-.p-crack .bd-la{transform:rotate(40deg)}.p-crack .bd-ra{transform:rotate(-40deg)}
-.p-crack .bd-tor{animation:bdtwist .9s ease-in-out infinite}
-.p-crack .bd-head{animation:bdtilt .9s ease-in-out infinite}
-@keyframes bdtwist{0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg)}60%{transform:rotate(9deg)}80%{transform:rotate(-3deg)}}
-@keyframes bdtilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg)}60%{transform:rotate(10deg)}}
-.p-scream{animation:bdshake .12s linear infinite}
-.p-scream .bd-la{transform:rotate(150deg)}.p-scream .bd-ra{transform:rotate(-150deg)}
-@keyframes bdshake{0%{transform:translateX(-2px) scale(var(--s,1))}50%{transform:translateX(2px) scale(var(--s,1))}100%{transform:translateX(-2px) scale(var(--s,1))}}
-.p-scream .bd-head{width:66px;height:66px;margin-left:-33px;top:34px}
-.p-headstand{transform:scale(var(--s,1)) rotate(180deg);transform-origin:50% 55%;animation:bdflip .6s ease-out}
-@keyframes bdflip{from{transform:scale(var(--s,1)) rotate(0)}to{transform:scale(var(--s,1)) rotate(180deg)}}
-.p-headstand .bd-ll{animation:bdkick .5s ease-in-out infinite alternate}.p-headstand .bd-rl{animation:bdkick .5s ease-in-out infinite alternate-reverse}
-@keyframes bdkick{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
-.p-bang{animation:bdbang .55s ease-in infinite;transform-origin:50% 100%}
-@keyframes bdbang{0%{transform:translateX(-4px) rotate(-3deg) scale(var(--s,1))}60%{transform:translateX(16px) rotate(8deg) scale(var(--s,1))}100%{transform:translateX(-4px) rotate(-3deg) scale(var(--s,1))}}
-.p-run .bd-ll{animation:bdleg .25s linear infinite alternate}.p-run .bd-rl{animation:bdleg .25s linear infinite alternate-reverse}
-.p-run .bd-la{animation:bdleg .25s linear infinite alternate-reverse}.p-run .bd-ra{animation:bdleg .25s linear infinite alternate}
-@keyframes bdleg{from{transform:rotate(-35deg)}to{transform:rotate(35deg)}}
-#bdcrowd{position:fixed;left:0;right:0;bottom:0;height:230px;z-index:71;pointer-events:none;overflow:hidden}
-.bd-run{position:absolute;left:-120px;width:100px;height:140px;animation:bdcross 5.2s linear both}
-.bd-run .bd-fig{margin-left:-50px;bottom:0}
-.bd-sc{position:absolute;left:10px;top:-22px;background:#fff;color:#c0392b;font-weight:800;font-size:12px;border-radius:10px;padding:2px 7px;white-space:nowrap}
-.bd-big{left:50%;right:auto;top:12px;bottom:auto;transform:translateX(-50%);font-size:17px;max-width:80vw}
-@keyframes bdcross{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 240px))}}
-@media(prefers-reduced-motion:reduce){#bdy *,#bdcrowd *{animation:none!important}}
-@media(max-width:700px){#bdy{right:6px;transform-origin:100% 100%}.bd-say{max-width:150px}}
+#kb{position:fixed;left:0;right:0;bottom:0;height:0;z-index:70;pointer-events:none}
+.kb-f{position:absolute;bottom:6px;width:72px;height:132px}
+.kb-c{position:absolute;left:0;bottom:0;width:72px;height:132px;image-rendering:pixelated;pointer-events:auto;cursor:pointer}
+.kb-say{position:absolute;bottom:138px;left:0;min-width:46px;max-width:230px;width:max-content;background:#fff4dc;color:#2a1f1a;border:3px solid #1c1a24;box-shadow:4px 4px 0 #1c1a24;padding:6px 9px;font:700 12px/1.3 ui-monospace,Menlo,Consolas,monospace;pointer-events:none;z-index:3;white-space:normal}
+.kb-f.nap .kb-c{transform:rotate(-90deg)!important;transform-origin:0 100%;left:6px;bottom:-62px}
+.kb-f.hs .kb-c{transform:rotate(180deg)!important}
+.kb-f.dance .kb-c{animation:kbhop .34s ease-in-out infinite}
+.kb-f.shake .kb-c{animation:kbshake .1s linear infinite}
+.kb-f.bang .kb-c{animation:kbbang .5s ease-in infinite;transform-origin:50% 100%}
+@keyframes kbhop{50%{transform:translateY(-14px)}}
+@keyframes kbshake{0%{margin-left:-3px}50%{margin-left:3px}100%{margin-left:-3px}}
+@keyframes kbbang{0%{margin-left:-5px}60%{margin-left:10px}100%{margin-left:-5px}}
+#bdcrowd{position:fixed;left:0;right:0;bottom:0;height:220px;z-index:71;pointer-events:none;overflow:hidden}
+.kb-run{position:absolute;left:-90px;width:72px;height:132px;animation:kbcross 5.2s linear both}
+.kb-run .kb-c{pointer-events:none}
+.kb-sc{position:absolute;left:4px;top:-20px;background:#fff4dc;border:2px solid #1c1a24;color:#c0392b;font:800 11px ui-monospace,Menlo,monospace;padding:1px 6px;white-space:nowrap}
+.kb-big{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff4dc;border:3px solid #1c1a24;box-shadow:4px 4px 0 #1c1a24;color:#2a1f1a;font:800 16px ui-monospace,Menlo,monospace;padding:8px 14px;max-width:80vw}
+@keyframes kbcross{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 200px))}}
+@media(prefers-reduced-motion:reduce){.kb-f *,.kb-run{animation:none!important}}
+@media(max-width:700px){.kb-say{max-width:150px}}
 .pt-ok{font-size:11px;color:#9bd16b;font-weight:500}
 .pt-crew{margin:18px 0 4px}.pt-p{display:flex;align-items:center;gap:8px;background:#1a1a20;border:1px solid var(--line);border-radius:99px;padding:4px 14px 4px 4px;font-size:13px}
 .pt-pt{padding:8px 0;border-top:1px solid #2f2f38}.pt-pt:first-of-type{border-top:0}.pt-pt.res{opacity:.65}
@@ -441,7 +414,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([creqs,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.26.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.27.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1772,7 +1745,10 @@ function profileView(){
    <div class="mu" style="font-size:12px;margin:10px 0 4px">Skills I want to learn (separate with commas)</div><input id="pf_want" value="${esc(t.want_skills||'')}" style="width:100%" placeholder="e.g. Sound design, After Effects">
    <div class="mu" style="font-size:12px;margin:10px 0 4px">Tap to add:</div><div class="row">${SKILLS.map(x=>`<button class="btn sm" data-a="pfAdd" data-s="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>
    <div class="mu" style="font-size:12px;margin:6px 0 0">Tap adds to the field you last clicked ("My skills" or "Skills I want to learn").</div>
-   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn pri" data-a="pfSave">Save my profile</button></div></div>`;
+   <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn pri" data-a="pfSave">Save my profile</button></div></div>
+  <div class="card"><h3>My pixel buddy</h3><div class="mu" style="font-size:12px;margin-bottom:8px">A little 8-bit version of you (made from your photo) walks along the bottom of the screen.</div>
+   <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm${kbLS('kb_off','0')!=='1'?' pri':''}" data-a="kbOn">On</button><button class="btn sm${kbLS('kb_off','0')==='1'?' pri':''}" data-a="kbOff">Off</button>
+   <span class="mu" style="margin:0 6px 0 14px">Talks:</span>${['quiet','normal','chatty'].map(k=>`<button class="btn sm${kbLS('kb_chat','normal')===k?' pri':''}" data-a="kbChat" data-k="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div></div>`;
 }
 function skillsView(){
   const T=team.filter(t=>t.active&&t.role!=='owner'),map=(f)=>{const m={};T.forEach(t=>skl(t[f]).forEach(s=>{const k=s.toLowerCase();(m[k]=m[k]||{n:s,u:[]}).u.push(t)}));return m};
@@ -2132,54 +2108,203 @@ function dvPanel(o,ps){
   const box='<svg class="dv-box" viewBox="0 0 84 70"><rect x="6" y="28" width="72" height="40" rx="4" fill="#B8873F"/><rect x="36" y="28" width="12" height="40" fill="#E2B766"/><g class="dv-lid"><rect x="6" y="18" width="72" height="12" rx="3" fill="#D3A24F"/><rect x="36" y="18" width="12" height="12" fill="#E2B766"/></g></svg>';
   return `<div class="dv${seen?'':' anim'}"><b style="display:block;margin-bottom:4px">🛵 Your order has been delivered</b><div class="dv-road">${bike}${box}</div><div class="dv-items">${its.map(x=>`<div>${x.t?`<span class="mu">${esc(x.t)}</span><br>`:''}${x.l?`<a class="btn sm pri" href="${esc(x.l)}" target="_blank" rel="noopener">📥 Open your files</a>`:`<span class="pt-ok" style="font-size:13px">✅ ${esc(dmTxt(x.m,x.d))}</span>`}</div>`).join('')}</div></div>`;
 }
-// ---------- v0.26: team buddies (cartoon bodies with each person's own photo) ----------
-let BQ=[],BPLAY=false;
-const BPOSE={crack:['*crack*  ahh, that feels better',4300],coffee:['Coffee break ☕',4800],stretch:['Stretch time!',4500],scream:['AAAAH!',3800],headstand:['Delivered! 🎉',4300],bang:['Why is it late...',4300],wave:['',3800]};
-function bdFigure(t,pose,size){
-  const col=hue(t.id||t.name||'x'),sc=size||1;
-  const head=t.photo?`<img class="bd-head" src="${esc(t.photo)}" alt="">`:`<span class="bd-head bd-init" style="background:${col}">${esc(((t.name||'?').trim()[0]||'?').toUpperCase())}</span>`;
-  return `<div class="bd-fig p-${pose}" style="--s:${sc}">${head}<svg viewBox="0 0 100 130" class="bd-svg"><g class="bd-ll" style="transform-origin:44px 100px"><line x1="44" y1="100" x2="44" y2="126" stroke="#2b2838" stroke-width="10" stroke-linecap="round"/></g><g class="bd-rl" style="transform-origin:56px 100px"><line x1="56" y1="100" x2="56" y2="126" stroke="#2b2838" stroke-width="10" stroke-linecap="round"/></g><g class="bd-tor" style="transform-origin:50px 100px"><rect x="34" y="62" width="32" height="42" rx="11" fill="${col}"/><g class="bd-la" style="transform-origin:36px 68px"><line x1="36" y1="68" x2="36" y2="94" stroke="${col}" stroke-width="9" stroke-linecap="round"/><circle cx="36" cy="97" r="5" fill="#f2c9a0"/></g><g class="bd-ra" style="transform-origin:64px 68px"><line x1="64" y1="68" x2="64" y2="94" stroke="${col}" stroke-width="9" stroke-linecap="round"/><circle cx="64" cy="97" r="5" fill="#f2c9a0"/><g class="bd-cup"><rect x="59" y="99" width="11" height="12" rx="2" fill="#fff"/><rect x="59" y="99" width="11" height="4" fill="#B8873F"/></g></g></g></svg></div>`;
+// ---------- v0.27: pixel buddy (8-bit version of each person, made from their profile photo) ----------
+const KB={x:140,dir:1,st:'idle',until:0,pose:'stand',f:0,say:'',typed:0,key:'',cv:null,el:null,talkUntil:0,react:null,nextTalk:0,vis:null,loopT:null,lastMove:0,zz:false};
+const kbLS=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
+const kbSet=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
+const KFACE={};let KDIRTY=false;
+const KSLANG=['Gng we cooked fr','Ts so tuff','Aura +1000','We are so back','Locked in.','Cooked or locked in?','Main character energy','No cap, that edit is clean','Render bar goes brrr','Who touched the timeline?','Save. Save again. Save once more.','Ctrl+S is self care','Coffee level: critical','Rendering... rendering... still rendering','This cut hits different','Color grade so good it hurts','Sound design is 50% of the film','Delete the extra 2 seconds','Footage ready? Say less','Another day, another timeline','Bro said "small change"','Client said "just a tiny tweak"','Backup your drive. Then backup the backup.','Drink water, editor','Ya man, who took my headphones?','Yalla, one more export'];
+const KJOKE=[['Why did the editor bring a ladder?','To reach the high cuts.'],['What does an editor drink?','Cut-puccino.'],['Why was the timeline sad?','Too many clips, no connection.'],['How does a film editor say goodbye?','See you in the final cut.'],['Why did the footage go to therapy?','It had too many unresolved issues.'],['What is a color grader\'s favourite song?','Hue are the sunshine of my life.'],['Why did the render take so long?','It was doing its best frame by frame.'],['Why do editors never get lost?','They always follow the cut.']];
+const KTIME=h=>h<6?"It's late. Why are we awake?":h<12?'Morning. Coffee first, then edit.':h<16?'Lunch time. Eat something real.':h<20?'Almost there. One more push.':'Evening already? Wrap it up.';
+function kDeck(name,arr){let d=null;try{d=JSON.parse(kbLS('kd_'+name,'null'))}catch(e){}if(!d||!d.q||d.n!==arr.length){d={n:arr.length,q:arr.map((_,i)=>i).sort(()=>Math.random()-.5)}}const i=d.q.shift();if(!d.q.length)d.q=arr.map((_,j)=>j).filter(j=>j!==i).sort(()=>Math.random()-.5);kbSet('kd_'+name,JSON.stringify(d));return arr[i]}
+function kFace(t){
+  const u=t&&t.photo;if(!u)return null;
+  if(KFACE[u])return KFACE[u];
+  const c=document.createElement('canvas');c.width=c.height=12;KFACE[u]=c;
+  const paint=im=>{const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.imageSmoothingEnabled=true;x.drawImage(im,(im.width-s)/2,(im.height-s)*.2,s,s,0,0,12,12);
+    try{const d=x.getImageData(0,0,12,12),p=d.data;for(let i=0;i<p.length;i+=4){for(let j=0;j<3;j++)p[i+j]=Math.max(0,Math.min(255,Math.round((p[i+j]-128)*1.15/40)*40+128));p[i+3]=255}x.putImageData(d,0,0)}catch(e){}
+    KDIRTY=true};
+  const im=new Image();im.crossOrigin='anonymous';im.onload=()=>paint(im);
+  im.onerror=()=>{const i2=new Image();i2.onload=()=>paint(i2);i2.src=u};
+  im.src=u;return c;
 }
-function bdRoot(){let e=document.getElementById('bdy');if(!e){e=document.createElement('div');e.id='bdy';document.body.appendChild(e)}return e}
-function buddyPlay(pose,say){
-  if(!me||isClient())return;
-  try{if(document.hidden)return}catch(e){}
-  BQ.push({pose:BPOSE[pose]?pose:'wave',say});if(BQ.length>4)BQ.shift();
-  if(!BPLAY)bdNext();
+function kLook(t){
+  const h=new Date().getHours(),col=hue(t.id||t.name||'x');
+  const pj=h>=23||h<6;
+  return {shirt:pj?'#9ec9f0':col,pants:pj?'#7fa8d4':'#2b2838',skin:'#f2c9a0',pj,id:t.id||t.name||'x',face:kFace(t),ini:((t.name||'?').trim()[0]||'?').toUpperCase(),col};
 }
-function bdNext(){
-  const x=BQ.shift(),el=bdRoot();
-  if(!x){BPLAY=false;el.className='';el.innerHTML='';return}
-  BPLAY=true;
-  const P=BPOSE[x.pose],say=x.say||P[0];
-  el.innerHTML=`${x.pose==='bang'?'<div class="bd-wall"></div>':''}${say?`<div class="bd-say">${esc(say)}</div>`:''}${bdFigure(tm(me.id)||me,x.pose,1)}${x.pose==='bang'?'<div class="bd-star">✦ ✧ ✦</div>':''}`;
-  el.className='bd-on';
-  setTimeout(()=>{el.className='bd-off';setTimeout(bdNext,450)},P[1]);
+function kDraw(cv,L,pose,f,talk){
+  const x=cv.getContext('2d');x.clearRect(0,0,24,44);x.imageSmoothingEnabled=false;
+  const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+  const Y=4,K='#1c1a24',sk=L.skin,sh=L.shirt,pa=L.pants;
+  const walk=pose==='walk',bob=(walk||pose==='dance'||pose==='run')&&f%2?1:0;
+  // legs
+  let l1=0,l2=0;if(walk||pose==='run'){l1=f%2?2:-2;l2=-l1}
+  if(pose==='dance'){l1=f%2?1:-1;l2=-l1}
+  R(7+l1,Y+26,4,12-Math.abs(l1)/2,pa);R(13+l2,Y+26,4,12-Math.abs(l2)/2,pa);R(6+l1,Y+37,5,3,K);R(13+l2,Y+37,5,3,K);
+  // torso
+  R(6,Y+12-bob,12,15,sh);R(6,Y+12-bob,12,1,'#ffffff30');
+  if(L.pj){R(8,Y+16-bob,1,1,'#fff');R(12,Y+19-bob,1,1,'#fff');R(15,Y+15-bob,1,1,'#fff');R(9,Y+23-bob,1,1,'#fff')}else{R(10,Y+13-bob,1,4,'#ffffff80');R(13,Y+13-bob,1,4,'#ffffff80')}
+  // arms
+  const arm=(ax,ay,w,h,hy)=>{R(ax,ay,w,h,sh);R(ax,hy,3,3,sk)};
+  const up=pose==='stretch'||pose==='scream'||pose==='dance'&&f%2;
+  if(pose==='wave'){arm(3,Y+13-bob,3,11,Y+23);R(18,Y+13,3,3,sh);R(21,Y+4-(f%2?1:0),3,10,sh);R(21,Y+2-(f%2?1:0),3,3,sk)}
+  else if(up){R(3,Y+2,3,12,sh);R(3,Y,3,3,sk);R(18,Y+2,3,12,sh);R(18,Y,3,3,sk)}
+  else if(pose==='sip'){arm(3,Y+13,3,11,Y+23);R(18,Y+13,3,6,sh);R(15,Y+9+(f%2?0:1),6,4,sh);R(14,Y+7+(f%2?0:1),3,3,sk);R(15,Y+3,5,6,'#fff');R(15,Y+3,5,2,'#B8873F');R(16,Y-2-(f%3),1,2,'#ffffff90')}
+  else if(pose==='phone'){R(3,Y+14,3,7,sh);R(18,Y+14,3,7,sh);R(6,Y+20,12,3,sh);R(9,Y+17,6,6,'#233b57');R(10,Y+18,4,4,f%2?'#7fd6ff':'#4aa8e0');R(8,Y+22,3,3,sk);R(13,Y+22,3,3,sk)}
+  else if(pose==='crack'){R(1,Y+16,5,3,sh);R(0,Y+18,3,3,sk);R(18,Y+16,5,3,sh);R(21,Y+18,3,3,sk)}
+  else{const sw=walk?(f%2?2:-2):0;arm(3,Y+13-bob,3,11,Y+23-bob+sw);arm(18,Y+13-bob,3,11,Y+23-bob-sw)}
+  // head
+  const hx=6,hy=Y-bob+(pose==='crack'&&f%2?1:0);
+  R(hx-1,hy-1,14,14,K);
+  if(L.face)x.drawImage(L.face,0,0,12,12,hx,hy,12,12);else{R(hx,hy,12,12,sk);R(hx+3,hy+4,2,2,K);R(hx+7,hy+4,2,2,K);R(hx+3,hy+9,6,1,'#a0463c')}
+  if(talk&&f%2)R(hx+4,hy+8,4,3,'#7a1f1f');
+  if(pose==='scream'){R(hx+3,hy+7,6,5,'#7a1f1f');R(hx+3,hy-4,1,2,'#8fd3ff');R(hx+9,hy-3,1,2,'#8fd3ff')}
+  if(pose==='bang'){R(hx+2,hy+3,3,1,K);R(hx+7,hy+3,3,1,K);R(hx+1,hy-3,2,2,'#ffd24a');R(hx+9,hy-4,2,2,'#ffd24a')}
+  if(L.pj){R(hx,hy-3,12,3,'#9ec9f0');R(hx+8,hy-6,4,3,'#ffffff');R(hx+10,hy-8,2,2,'#fff')}
 }
+function kEl(id,L){
+  const root=document.getElementById('kb');
+  const el=document.createElement('div');el.className='kb-f';el.id=id;
+  el.innerHTML='<div class="kb-say" style="display:none"></div><canvas class="kb-c" width="24" height="44"></canvas>';
+  root.appendChild(el);return el;
+}
+function kbRoot(){let r=document.getElementById('kb');if(!r){r=document.createElement('div');r.id='kb';document.body.appendChild(r)}return r}
+function kbEnabled(){return kbLS('kb_off','0')!=='1'&&me&&!isClient()}
+function kbStart(){
+  if(KB.loopT||!kbEnabled())return;
+  kbRoot();
+  if(!KB.el){KB.el=kEl('kb_me');KB.cv=KB.el.querySelector('canvas');KB.el.querySelector('canvas').addEventListener('click',kbClick);KB.x=Math.max(120,innerWidth*.35)}
+  KB.nextTalk=Date.now()+20000;KB.until=0;KB.st='idle';
+  kbTick();
+}
+function kbStop(){clearTimeout(KB.loopT);KB.loopT=null;const r=document.getElementById('kb');if(r)r.remove();KB.el=null;KB.cv=null;KB.vis=null}
+function kbSay(el,text,ms){
+  const b=el.querySelector('.kb-say');b.style.display='block';b.textContent='';const n=text.length;let i=0;
+  clearTimeout(el._ty);const step=()=>{i++;b.textContent=text.slice(0,i);if(i<n)el._ty=setTimeout(step,28);else el._ty=setTimeout(()=>{b.style.display='none'},Math.max(2500,ms||0))};step();
+  el._talkUntil=Date.now()+n*28+400;
+}
+function kbPoseFor(){return KB.react?KB.react.pose:KB.pose}
+function kbPick(){
+  const h=new Date().getHours(),r=Math.random(),now=Date.now();
+  const sleepy=h>=23||h<6;
+  if(sleepy&&r<.35)return ['nap',9000+Math.random()*6000];
+  if(r<.34)return ['walk',3000+Math.random()*5000];
+  if(r<.46)return ['sip',4500];
+  if(r<.56)return ['phone',5000];
+  if(r<.64)return ['stretch',3500];
+  if(r<.70)return ['dance',3500];
+  return ['idle',2000+Math.random()*3500];
+}
+let kbLast=0;
+function kbTick(){
+  if(!KB.el){return}
+  const now=Date.now(),dt=Math.min(100,now-(kbLast||now));kbLast=now;
+  const vw=innerWidth;
+  if(document.hidden){KB.loopT=setTimeout(kbTick,1000);return}
+  // reactions override
+  if(KB.react&&now>KB.react.until){KB.react=null;KB.until=0}
+  if(!KB.react&&now>=KB.until){
+    const [s,d]=kbPick();KB.st=s;KB.until=now+d;
+    if(s==='walk'){KB.dir=Math.random()<.5?-1:1;if(KB.x<140)KB.dir=1;if(KB.x>vw-120)KB.dir=-1}
+    KB.pose=s==='walk'?'walk':s==='nap'?'stand':s;
+  }
+  // idle chatter
+  if(!KB.react&&now>KB.nextTalk&&KB.st!=='nap'){
+    const lvl=kbLS('kb_chat','normal'),gap=lvl==='quiet'?[150,300]:lvl==='chatty'?[25,50]:[70,140];
+    KB.nextTalk=now+(gap[0]+Math.random()*(gap[1]-gap[0]))*1000;
+    const r=Math.random(),h=new Date().getHours();
+    if(r<.45)kbSay(KB.el,kDeck('slang',KSLANG),1500);
+    else if(r<.7){const j=kDeck('joke',KJOKE);kbSay(KB.el,j[0],1200);setTimeout(()=>{if(KB.el)kbSay(KB.el,j[1],2000)},3600)}
+    else kbSay(KB.el,KTIME(h)+'',1500);
+    KB.talkLine=true;
+  }
+  // hourly water reminder
+  const hr=new Date().getHours(),wk='kb_w_'+today()+'_'+hr;if(new Date().getMinutes()===30&&!kbLS(wk,'')&&hr>=10&&hr<=19){kbSet(wk,'1');kbReact('sip','Drink some water 💧',4500)}
+  // movement
+  const moving=(!KB.react&&KB.st==='walk')||(KB.react&&KB.react.pose==='run');
+  if(moving){KB.x+=KB.dir*0.06*dt;if(KB.x<100){KB.x=100;KB.dir=1}if(KB.x>vw-100){KB.x=vw-100;KB.dir=-1}}
+  const pose=KB.react?KB.react.pose:KB.pose,talk=KB.el._talkUntil&&now<KB.el._talkUntil;
+  const fr=Math.floor(now/(moving?170:pose==='stand'?600:260))%2;
+  const key=pose+fr+(talk?'t':'')+new Date().getHours()+(KDIRTY?'d':'')+(tm(me.id)||{}).photo;
+  if(key!==KB.key){KB.key=key;KDIRTY=false;kDraw(KB.cv,kLook(tm(me.id)||me),pose,fr,talk)}
+  const nap=!KB.react&&KB.st==='nap';
+  KB.el.className='kb-f'+(nap?' nap':'')+(pose==='dance'?' dance':'')+(pose==='headstand'?' hs':'')+(pose==='bang'?' bang':'')+(pose==='scream'?' shake':'');
+  KB.el.style.left=(KB.x-36)+'px';KB.cv.style.transform=KB.dir<0&&!nap?'scaleX(-1)':'';
+  KB.el.querySelector('.kb-say').style.left=Math.max(-KB.x+80,Math.min(0,vw-KB.x-170))+'px';
+  if(nap&&Math.floor(now/900)%2===0&&!KB.el._z){KB.el._z=1;kbSay(KB.el,'z Z z',600)}else if(!nap)KB.el._z=0;
+  kbVisitor(now,dt);
+  const delay=moving||KB.react||pose==='dance'?33:nap?300:100;
+  KB.loopT=setTimeout(kbTick,delay);
+}
+function kbReact(pose,text,ms){
+  if(!KB.el)return;
+  const now=Date.now();
+  KB.react={pose,until:now+(ms||4500)};
+  if(text)kbSay(KB.el,text,(ms||4500)-1500);
+}
+function kbClick(){
+  if(!KB.el)return;
+  if(!KB.react&&KB.st==='nap'){kbReact('scream','Ugh... 5 more minutes',3000);return}
+  const r=Math.random();
+  if(r<.5)kbReact('wave',kDeck('slang',KSLANG),3500);
+  else{const j=kDeck('joke',KJOKE);kbReact('wave',j[0],3200);setTimeout(()=>{if(KB.el)kbReact('dance',j[1]+' · Ba dum tss',4200)},3300)}
+}
+// visitors: another team member walks in for a short chat
+const KCHAT=[['Got a minute?','Always. What happened?'],['Did you see the new order?','Yes. It is a big one.'],['Coffee?','Say less. Let us go.'],['Your timeline looks clean!','Thanks. 3 coffees helped.']];
+function kbVisitor(now,dt){
+  if(KB.react)return;
+  if(!KB.vis&&now>(KB.nextVisit||(KB.nextVisit=now+(10+Math.random()*10)*60000))){
+    const T=team.filter(t=>t.active&&t.id!==me.id&&t.role!=='client');
+    if(!T.length){KB.nextVisit=now+15*60000;return}
+    const t=T[Math.floor(Math.random()*T.length)];
+    const el=kEl('kb_v');KB.vis={t,el,cv:el.querySelector('canvas'),x:innerWidth+40,st:'in',until:0,L:kLook(t),line:kDeck('chat',KCHAT),step:0,say:0};KB.nextVisit=now+(10+Math.random()*10)*60000;
+    el.querySelector('canvas').addEventListener('click',()=>{if(KB.vis)kbSay(KB.vis.el,'Hi '+(me.name||'').split(' ')[0]+'!',1500)});
+  }
+  const v=KB.vis;if(!v)return;
+  const target=KB.x+70;
+  if(v.st==='in'){v.x-=0.06*dt;if(v.x<=target){v.x=target;v.st='chat';v.until=now+9000;v.step=0;v.say=now+300}}
+  else if(v.st==='chat'){
+    if(now>v.say&&v.step<2){const who=v.step===0?v.el:KB.el;kbSay(who,v.line[v.step],800);v.step++;v.say=now+3300}
+    if(now>v.until){v.st='out'}
+  }else if(v.st==='out'){v.x+=0.06*dt;if(v.x>innerWidth+60){v.el.remove();KB.vis=null;return}}
+  const mv=v.st!=='chat',fr=Math.floor(now/170)%2;
+  kDraw(v.cv,v.L,mv?'walk':'stand',fr,v.el._talkUntil&&now<v.el._talkUntil);
+  v.el.style.left=(v.x-36)+'px';v.cv.style.transform=(v.st==='in'||v.st==='chat')?'scaleX(-1)':'';
+}
+// ---- entry points used by the rest of the app ----
+const KMAP={crack:'crack',coffee:'sip',stretch:'stretch',scream:'scream',headstand:'headstand',bang:'bang',wave:'wave'};
+function buddyPlay(pose,say){if(!kbEnabled())return;kbStart();kbReact(KMAP[pose]||'wave',say||({crack:'*crack* ahh, that feels better',coffee:'Coffee break ☕',stretch:'Stretch time!',scream:'AAAAH!',headstand:'Delivered! 🎉',bang:'Why is it late...',wave:''})[pose],5000)}
 function buddyCrowd(text){
-  if(!me||isClient())return;
+  if(!kbEnabled())return;
   const el=document.createElement('div');el.id='bdcrowd';
   const T=team.filter(t=>t.active&&t.role!=='client').slice(0,9);
-  el.innerHTML=`<div class="bd-say bd-big">📣 ${esc(text||'MEETING NOW!')}</div>`+T.map((t,i)=>`<div class="bd-run" style="animation-delay:${(i*0.35).toFixed(2)}s;bottom:${(i%3)*14}px">${bdFigure(t,'run',.62)}<div class="bd-sc">${['AAAH!','MEETING!!','Run!','Coming!'][i%4]}</div></div>`).join('');
-  document.body.appendChild(el);setTimeout(()=>el.remove(),7500);
+  el.innerHTML=`<div class="kb-big">📣 ${esc(text||'MEETING NOW!')}</div>`;
+  const items=T.map((t,i)=>{const d=document.createElement('div');d.className='kb-run';d.style.animationDelay=(i*.35)+'s';d.style.bottom=((i%3)*14)+'px';d.innerHTML=`<div class="kb-sc">${['AAAH!','MEETING!!','Run!','Coming!'][i%4]}</div><canvas width="24" height="44" class="kb-c"></canvas>`;el.appendChild(d);return {cv:d.querySelector('canvas'),L:kLook(t)}});
+  document.body.appendChild(el);
+  let f=0;const iv=setInterval(()=>{f++;items.forEach(o=>kDraw(o.cv,o.L,'run',f,false))},140);
+  setTimeout(()=>{clearInterval(iv);el.remove()},7500);
 }
 function buddyForMsg(m){
+  if(!kbEnabled())return;kbStart();
   if(m.kind==='meeting')return buddyCrowd(m.body+(m.meeting_at?' · '+clock(m.meeting_at):''));
   if(m.kind!=='chat')return;
-  const b=String(m.body||''),who=m.from_user?ename(m.from_user):'',pv=(who?who+': ':'')+(b.length>46?b.slice(0,46)+'…':b);
+  const b=String(m.body||''),who=m.from_user?ename(m.from_user):'',pv=(who?who+': ':'')+(b.length>60?b.slice(0,60)+'…':b);
   let pose='wave';
   if(/late|overdue|متأخر|اتأخر|deadline|ديدلاين/i.test(b))pose='bang';
   else if(/deliver|finished|done|تسليم|تم /i.test(b))pose='headstand';
-  else if(/review|مراجع|راجع/i.test(b))pose='coffee';
+  else if(/review|مراجع|راجع/i.test(b))pose='sip';
   else if(/urgent|asap|عاجل|!!/i.test(b))pose='scream';
-  buddyPlay(pose,pose==='wave'?pv:(BPOSE[pose][0]));
+  kbReact(pose,pv,5200);
 }
 function buddyTick(){
   if(!me||isClient())return;
+  if(kbEnabled()&&!KB.loopT)kbStart();
+  if(!kbEnabled()&&KB.loopT)kbStop();
   let last=0;try{last=+localStorage.getItem('bd_last')||0}catch(e){}
-  if(!last){try{localStorage.setItem('bd_last',String(Date.now()))}catch(e){}return}
+  if(!last){kbSet('bd_last',Date.now());return}
   if(Date.now()-last<2*36e5)return;
-  let n=0;try{n=+localStorage.getItem('bd_n')||0;localStorage.setItem('bd_n',String(n+1));localStorage.setItem('bd_last',String(Date.now()))}catch(e){}
+  let n=+kbLS('bd_n',0);kbSet('bd_n',n+1);kbSet('bd_last',Date.now());
   buddyPlay(['crack','coffee','stretch'][n%3]);
 }
 
@@ -2768,6 +2893,9 @@ const A={
   async rmDel(t){await sb.from('reminders').delete().eq('id',t.dataset.id);await reload()},
   // profile
   pfAdd:t=>{const i=$('#'+pfLast);if(!i)return;const cur=skl(i.value);if(!cur.map(x=>x.toLowerCase()).includes(t.dataset.s.toLowerCase()))cur.push(t.dataset.s);i.value=cur.join(', ')},
+  kbOn(){kbSet('kb_off','0');kbStart();render()},
+  kbOff(){kbSet('kb_off','1');kbStop();render()},
+  kbChat(t){kbSet('kb_chat',t.dataset.k);KB.nextTalk=0;render()},
   async pfSave(){
     const {error}=await sb.rpc('set_my_profile',{p_full:$('#pf_full').value.trim(),p_age:parseInt($('#pf_age').value)||null,p_bio:$('#pf_bio').value.trim(),p_skills:$('#pf_skills').value.trim(),p_want:$('#pf_want').value.trim()});
     if(error)return toast('Could not save: '+error.message+' (run SQL 012 first)');
