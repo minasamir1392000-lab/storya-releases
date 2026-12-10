@@ -166,6 +166,33 @@ body:has(.mini){overflow:hidden;background:#1a1a1a}
 @keyframes spOut{from{opacity:1}to{opacity:0}}
 #kbmenu{position:fixed;bottom:150px;z-index:80;width:280px;background:#fff4dc;color:#2a1f1a;border:3px solid #1c1a24;box-shadow:4px 4px 0 #1c1a24;padding:10px;font:700 12px ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;gap:6px}
 #kbmenu select,#kbmenu input{width:100%;font:inherit;padding:5px;border:2px solid #1c1a24;background:#fff;color:#2a1f1a;box-sizing:border-box}
+
+#kbund{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99998;background:#fff4dc;color:#2a1f1a;border:3px solid #1c1a24;box-shadow:4px 4px 0 #1c1a24;padding:8px 12px;font:700 13px ui-monospace,Menlo,Consolas,monospace;display:flex;gap:8px;align-items:center}
+#kbund button{font:inherit;border:2px solid #1c1a24;background:#ffd24a;cursor:pointer;padding:3px 8px}
+#mg{position:fixed;inset:0;z-index:99990;display:flex;align-items:flex-end;justify-content:center;gap:4vw;padding:0 4vw;background:linear-gradient(#ffe9b8,#ffc98a 60%,#e9a46a);overflow:auto}
+#mg .mg-ch{height:100vh;display:flex;align-items:flex-end;flex:0 0 auto}
+#mg canvas{height:94vh;width:auto;aspect-ratio:24/44;image-rendering:pixelated;display:block}
+#mg .mg-card{align-self:center;max-width:560px;background:#fff4dc;color:#2a1f1a;border:3px solid #1c1a24;box-shadow:6px 6px 0 #1c1a24;padding:18px 20px;margin:20px 0;font-size:17px;line-height:1.7}
+#mg .mg-card h2{margin:0 0 6px;font-size:26px}
+#mg .mg-ol{margin:8px 0 14px;padding-inline-start:26px}
+#mg .btn{background:#fff;color:#2a1f1a;border:2px solid #1c1a24}
+#mg .btn.pri{background:#5B2BD1;color:#fff}
+@media(max-width:700px){#mg{flex-direction:column;align-items:center}#mg .mg-ch{height:46vh}#mg canvas{height:44vh}}
+.of-wrap{overflow-x:auto;padding-bottom:6px}
+.of{position:relative;height:236px;border-radius:12px;background:linear-gradient(#efe6d8 0,#efe6d8 62%,#c9b79c 62%,#bda98c 100%);border:1px solid var(--line);min-width:100%}
+.of-d{position:absolute;top:0;width:140px;height:236px}
+.of-lb{position:absolute;top:6px;left:0;right:0;font-size:11px;line-height:1.25;height:28px;overflow:hidden;text-align:center;color:#3b3226;font-weight:600}
+.of-cc{position:absolute;top:36px;left:46px;width:48px;height:88px}
+.of-cc canvas{width:48px;height:88px;image-rendering:pixelated}
+.of-desk{position:absolute;top:96px;left:8px;width:124px;height:40px;background:#8a5a33;border-radius:6px;border-top:5px solid #a8743f;box-shadow:0 3px 0 #5e3b1f}
+.of-mon{position:absolute;top:-34px;left:46px;width:30px;height:22px;background:#2c2c36;border:3px solid #444;border-radius:3px}
+.of-mon.on{background:#7fd6ff;animation:ofm 1.4s infinite}
+@keyframes ofm{50%{background:#4aa8e0}}
+.of-nm{position:absolute;top:142px;left:0;right:0;text-align:center;font-size:12px;font-weight:700;color:#3b3226}
+.of-rv{position:absolute;top:118px;width:48px;transition:left 1.2s linear;z-index:5}
+.of-rv canvas{width:48px;height:88px;image-rendering:pixelated;display:block}
+.of-rv .of-nm{position:static;margin-top:0;font-size:11px;color:#2a1f1a;text-shadow:0 0 3px #fff}
+.of-bub{position:absolute;top:-6px;left:40px;background:#fff;border:2px solid #1c1a24;border-radius:8px;padding:2px 6px;font-size:11px;font-weight:700;white-space:nowrap;color:#2a1f1a}
 .kbm-r{display:flex;flex-wrap:wrap;gap:5px}.kbm-r button{font:inherit;padding:5px 7px;border:2px solid #1c1a24;background:#fff;color:#2a1f1a;cursor:pointer}.kbm-r button:hover{background:#ffd24a}
 #cel{position:fixed;inset:0;z-index:9998;background:rgba(10,8,18,.82);display:flex;align-items:center;justify-content:center;transition:opacity .5s}
 #cel.out{opacity:0}
@@ -361,9 +388,10 @@ async function flush(){
   const {error}=await sb.from('attendance_events').upsert(q,{onConflict:'client_uid',ignoreDuplicates:true});
   if(!error)localStorage.removeItem(Q);
 }
-async function punch(kind){
+async function punch(kind,atIso){
+  if(kind==='in'&&me&&dailyRule(me)&&dayDone()){toast('Your 8 hours are done today. Overtime must be requested by Mina.');return}
   const first=kind==='in'&&!events.some(e=>e.user_id===me.id&&e.kind==='in'&&new Date(e.at).toLocaleDateString('en-CA')===today());
-  const ev={user_id:me.id,kind,at:new Date().toISOString(),device:DEV,client_uid:crypto.randomUUID()};
+  const ev={user_id:me.id,kind,at:atIso||new Date().toISOString(),device:DEV,client_uid:crypto.randomUUID()};
   localStorage.setItem(Q,JSON.stringify([...qget(),ev]));
   await flush();await loadAll();render();
   if(first)try{await checkInGreeting()}catch(e){}
@@ -439,6 +467,7 @@ async function loadAll(){
   devices=dv.data||[];msgs=mq.data||[];parts=pq.data||[];reqs=rq.data||[];slips=sp.data||[];tg=tq.data||[];trips=tr.data||[];perf=pe.data||[];
   pitems=pi.data||[];rebuildItems();
   notes=nq.data||[];nreps=nrq.data||[];checks=ckq.data||[];tasks=tkq.data||[];revs=rvq.data||[];appts=apq.data||[];rems=rmq.data||[];reacts=mrq.data||[];amends=amq.data||[];prefs=Object.fromEntries((ppq.data||[]).map(x=>[x.key,x.val]));creqs=crq.data||[];
+  try{const pq=await sb.from('presence').select('*');pres=pq.error?[]:(pq.data||[])}catch(e){pres=[]}
   try{const ms0=new Date();ms0.setDate(1);ms0.setHours(0,0,0,0);const mq=await sb.from('attendance_events').select('at,kind,user_id').eq('user_id',me.id).gte('at',ms0.toISOString()).order('at');myEv=mq.data||[]}catch(e){}
   if(F){tiers=pt.data||[];fin=f.data||[];prices=pl.data||[];fixed=fc.data||[];sal=sl.data||[];adj=ad.data||[]}
   const pend=qget();
@@ -446,10 +475,10 @@ async function loadAll(){
   saveCache(e.data);
 }
 // quick fingerprint of what is on screen, so we only redraw when something really changed
-const sig=()=>JSON.stringify([creqs,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
+const sig=()=>JSON.stringify([pres,creqs,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.30.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.31.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -831,7 +860,7 @@ function payrollView(){
      <div class="mu" style="margin-bottom:10px">Present ${c.present} days · Worked ${fm0(c.worked)} h · Late ${c.late} · Permissions ${c.perm} · Agreed absences ${c.ag} · Sudden absences ${c.su} · Excused ${c.ex} · Cairo trips ${c.cairo}</div>
      <div class="row"><select id="adk"><option value="bonus">Bonus (+)</option><option value="deduction">Deduction (−)</option><option value="penalty">Penalty (−)</option></select><input id="ada" type="number" placeholder="Amount EGP" style="width:130px"><input id="adn" placeholder="Reason" style="flex:1;min-width:180px"><button class="btn" data-a="adjAdd" data-id="${x.t.id}">Add</button></div>
      ${x.my.length?`<table style="margin-top:10px">${x.my.map(a=>`<tr><td>${a.kind==='bonus'?'🎁 Bonus':a.kind==='deduction'?'➖ Deduction':'⚠️ Penalty'}</td><td class="${a.kind==='bonus'?'':'late'}">${a.kind==='bonus'?'+':'−'}${money(a.amount)}</td><td class="mu">${esc(a.note||'')}</td><td><button class="btn sm" data-a="adjDel" data-id="${a.id}">Remove</button></td></tr>`).join('')}</table>`:''}
-     <details style="margin-top:12px"><summary style="cursor:pointer">Daily attendance (${pc.rows.length} days)</summary><table style="margin-top:8px"><tr><th>Day</th><th>Check-in</th><th>Hours</th><th>Credited</th><th>Note</th></tr>${pc.rows.map(r=>`<tr><td>${fdate(r.day)}</td><td>${r.in||'—'}</td><td>${r.hrs||'—'}</td><td>${r.credit}</td><td class="${/ABSENT/.test(r.flag)?'late':'mu'}">${esc(r.flag)}</td></tr>`).join('')}</table></details>
+     <details style="margin-top:12px"><summary style="cursor:pointer">Daily attendance (${pc.rows.length} days)</summary><table style="margin-top:8px"><tr><th>Day</th><th>Check-in</th><th>Hours</th><th>Credited</th><th>Note</th><th></th></tr>${pc.rows.map(r=>`<tr><td>${fdate(r.day)}</td><td>${r.in||'—'}</td><td>${r.hrs||'—'}</td><td>${r.credit}</td><td class="${/ABSENT/.test(r.flag)?'late':'mu'}">${esc(r.flag)}</td><td><button class="btn sm" data-a="peOpen" data-u="${x.t.id}" data-d="${r.day}">✎ Edit</button></td></tr>`).join('')}</table></details>
      <div class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><span class="mu">Transfer screenshot (optional):</span><input id="pproof" type="file" accept="image/*" style="flex:1"><button class="btn pri" data-a="paySend" data-id="${x.t.id}">${x.slip&&x.slip.status==='published'?'Update and resend':'✔ Done · send to employee'}</button>${x.slip&&x.slip.status==='published'&&!x.slip.proof_path?'':''}</div>
      ${x.slip&&x.slip.status==='published'?`<div class="mu" style="font-size:12px;margin-top:6px">Sent ${new Date(x.slip.published_at).toLocaleDateString('en-GB')}${x.slip.proof_path?' · transfer proof attached':' · no transfer proof yet. Choose a file and press the button to attach it.'}</div>`:''}</div>`;
   }
@@ -1110,7 +1139,7 @@ function todayView(){
    <div class="kpi"><small>Due within 2 days</small><div class="n">${soon}</div></div>
    <div class="kpi"><small>In the office now</small><div class="n">${here}</div></div></div>`;
   const s=stateOf(me.id);
-  const b=s.st==='none'||s.st==='left'?btn('in','Check in',1):s.st==='working'?btn('break_start','Start break')+btn('out','Check out'):s.st==='break'?btn('break_end','End break',1)+btn('out','Check out'):btn('meeting_end','Back to work',1)+btn('out','Check out');
+  const b=s.st==='none'||s.st==='left'?(dayDone()?'<span class="mu">✅ 8 hours done · you were checked out. Overtime only when Mina requests it.</span>':btn('in','Check in',1)):s.st==='working'?btn('break_start','Start break')+btn('out','Check out'):s.st==='break'?btn('break_end','End break',1)+btn('out','Check out'):btn('meeting_end','Back to work',1)+btn('out','Check out');
   const ok=msgs.some(m=>m.kind==='ot_ok'&&m.to_user===me.id&&new Date(m.created_at).toLocaleDateString('en-CA')===today());
   const over=s.ms>8*36e5&&(s.st==='working'||s.st==='meeting')?`<div class="banner${ok?' ok':''}">${ok?'Overtime was requested by Mina: this time will be counted.':'You are past your 8 hours to finish your own work. Mina did not request overtime, so it will not be counted.'}</div>`:'';
   let h=k+over+`<div class="card"><h3>My attendance</h3><div class="row" style="justify-content:space-between"><div><div style="font-size:18px">${pill(s.st)}</div><div class="mu" style="margin-top:4px">${s.inAt?'In at '+clock(s.inAt)+' · worked '+dur(s.ms):'Not checked in today'}${qget().length?' · offline entries waiting to sync':''}</div></div><div class="row">${b}</div></div></div>`;
@@ -1203,7 +1232,7 @@ function clientsView(){
   const C={name:(a,b)=>cmpS(a.name,b.name),open:(a,b)=>op(b).length-op(a).length,done:(a,b)=>dl(b).length-dl(a).length,late:(a,b)=>lateN(b)-lateN(a),rev_hi:(a,b)=>rev(b)-rev(a),rev_lo:(a,b)=>rev(a)-rev(b)};
   const list=[...clients].sort(C[SORT.clients]||C.name);
   const so=[['name','Name A-Z'],['open','Most open orders'],['done','Most delivered'],['late','Most late']].concat(perms.finance?[['rev_hi','Highest revenue'],['rev_lo','Lowest revenue']]:[]);
-  return `<div class="card"><h3>New client</h3><div class="row"><input id="cn" placeholder="Client name"><button class="btn pri" data-a="addClient">Add client</button>${perms.finance?'<button class="btn" data-a="fillQuotes">Fill missing client prices</button>':''}</div><div class="mu" style="font-size:12px;margin-top:8px">Client portal: give a client a login and they see only their own orders, progress, price and the notes you write for them.</div></div>
+  return officeHtml()+`<div class="card"><h3>New client</h3><div class="row"><input id="cn" placeholder="Client name"><button class="btn pri" data-a="addClient">Add client</button>${perms.finance?'<button class="btn" data-a="fillQuotes">Fill missing client prices</button>':''}</div><div class="mu" style="font-size:12px;margin-top:8px">Client portal: give a client a login and they see only their own orders, progress, price and the notes you write for them.</div></div>
   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Clients · ${list.length}</h3>${sortSel('clients',so)}</div><table><tr><th>Client</th><th>Open orders</th><th>Late</th><th>Delivered</th>${perms.orders_manage?'<th>Client portal</th>':''}${perms.finance?'<th>Delivered value</th><th>Price list</th>':''}</tr>${list.map(c=>`<tr><td>${perms.orders_manage?`<input data-cn="${c.id}" value="${esc(c.name)}" style="min-width:160px">`:esc(c.name)}</td><td>${op(c).length}</td><td class="${lateN(c)?'late':''}">${lateN(c)||'—'}</td><td>${dl(c).length}</td>${perms.orders_manage?`<td>${plog.filter(x=>x.client_id===c.id).map(x=>`<span class="mu">${esc(x.username)}</span>`).join(', ')||`<button class="btn sm" data-a="portalAdd" data-id="${c.id}">Create login</button>`}</td>`:''}${perms.finance?`<td>${money(rev(c))}</td><td><select data-tier="${c.id}">${TIERS().map(t=>`<option value="${t.key}"${(c.price_tier||'standard')===t.key?' selected':''}>${esc(t.name)}</option>`).join('')}</select></td>`:''}</tr>`).join('')}</table></div>`;
 }
 function teamView(){
@@ -1439,6 +1468,8 @@ function render(){
   if(rv)modal+=rvModal();
   if(dlk)modal+=linkModal();
   if(rpt)modal+=rptModal();
+  if(pe)modal+=peModal();
+  if(amr)modal+=amrModal();
   if(am)modal+=amModal();
   if(miniOn&&!isClient()&&window.storya&&window.storya.mini){app.innerHTML=miniHtml();return}
   const mm=$('main'),keep=mm&&lastTab===tab?mm.scrollTop:0,md=document.querySelector('.modal>div'),mkeep=md?md.scrollTop:0;
@@ -1458,7 +1489,7 @@ function render(){
 const dmy=d=>d?String(d).slice(0,10).split('-').reverse().join('-'):'';
 const fdt=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 // "17-10-2026 Mariam + Nader · Hima"  (wedding date, couple, photographer)
-const amendsBlock=o=>{const L=amends.filter(a=>a.order_id===o.id);if(!L.length)return '';return `<h3 style="margin:18px 0 8px">Amends · ${L.length}</h3>`+L.map(a=>`<div class="amnote"><b>#${a.round}${a.part_id?' · '+esc(ILBL((parts.find(p=>p.id===a.part_id)||{}).item)):''}</b> → ${esc(ename(a.to_user))} · <span class="mu">${fdt(a.created_at)}</span><div style="white-space:pre-wrap">${esc(a.details)}</div></div>`).join('')};
+const amendsBlock=o=>{const L=amends.filter(a=>a.order_id===o.id);if(!L.length)return '';return `<h3 style="margin:18px 0 8px">Amends · ${L.length}</h3>`+L.map(a=>`<div class="amnote"><b>#${a.round}${a.part_id?' · '+esc(ILBL((parts.find(p=>p.id===a.part_id)||{}).item)):''}</b> → ${esc(ename(a.to_user))} · <span class="mu">${fdt(a.created_at)}</span><div style="white-space:pre-wrap">${esc(a.details)}</div>${a.report?`<div style="margin-top:6px;padding:8px;border-radius:8px;background:rgba(127,171,61,.15);white-space:pre-wrap"><b>✅ Done${a.done_by?' by '+esc(ename(a.done_by)):''}${a.done_at?' · '+fdt(a.done_at):''}</b><br>${esc(a.report)}</div>`:'<div class="mu" style="margin-top:4px">⏳ Not reported as done yet</div>'}</div>`).join('')};
 const WD_RE=/^\s*(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})\s*/;
 const ctitle=o=>(o.title||'').replace(WD_RE,'');
 const wdOf=o=>{if(o.wedding_date)return dmy(o.wedding_date);const m=(o.title||'').match(WD_RE);return m?m.slice(1,4).map(x=>x.padStart(2,'0')).join('-'):''};
@@ -1694,6 +1725,7 @@ function tick21(){
   if(!me||isClient())return;
   try{buddyTick()}catch(e){}
   try{checkCelebrate()}catch(e){}
+  try{autoOut()}catch(e){}
   if(dailyRule(me)){let ld=null;try{ld=localStorage.getItem('login_day')}catch(e){}if(ld&&ld!==today()){toast('New day. Please sign in again.');A.logout();return}}
   const td=today(),seen=k=>{try{if(localStorage.getItem(k))return true;localStorage.setItem(k,'1')}catch(e){}return false};
   const mine=o=>o.editor_id===me.id||parts.some(p=>p.order_id===o.id&&!p.done&&(p.editor_id===me.id||p.finals_editor_id===me.id));
@@ -1901,7 +1933,7 @@ function secView(){
    <div class="card"><h3>Today's timeline</h3>${TL.length?TL.map(x=>`<div class="apr"><div><b>${hm12(x.t)}</b> · ${x.h}</div>${x.t<hhmm(nm)?'<span class="mu">passed</span>':''}</div>`).join(''):'<div class="mu">No appointments or reminders today.</div>'}<div style="margin-top:10px"><button class="btn sm" data-a="tab" data-t="sched">Open My schedule</button></div></div>
    <div class="card"><h3>Needs you · ${its.length}</h3>${its.map((x,i)=>`<div class="apr"><div>${i+1}. ${x.icon} ${esc(x.text)}</div><button class="btn sm" data-a="tab" data-t="${x.tab}">Open</button></div>`).join('')||'<div class="mu">All clear.</div>'}</div>
    ${absent.length?`<div class="card"><h3>Not checked in yet</h3>${absent.map(t=>`<div>${av(t,24)} ${esc(dname(t))} <span class="mu">· shift ${hhmm(shiftOf(t))}</span></div>`).join('')}</div>`:''}
-   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Office capacity: from <input type="number" min="1" max="200" data-pref="cap_min" value="${prefNum('cap_min',20)}" style="width:70px"> to <input type="number" min="1" max="200" data-pref="cap_max" value="${prefNum('cap_max',30)}" style="width:70px"> orders a month</label><label class="mu">Rush fee: faster <input type="number" min="0" max="200" data-pref="fee_fast" value="${prefNum('fee_fast',25)}" style="width:70px">% · fastest <input type="number" min="0" max="200" data-pref="fee_fastest" value="${prefNum('fee_fastest',40)}" style="width:70px">%</label><label class="mu">Celebration sound link <input type="url" data-prefs="celebrate_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.celebrate_sound||'')}" style="width:210px"></label><label class="mu">Party song link <input type="url" data-prefs="party_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.party_sound||'')}" style="width:210px"></label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label></div>
+   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Office capacity: from <input type="number" min="1" max="200" data-pref="cap_min" value="${prefNum('cap_min',20)}" style="width:70px"> to <input type="number" min="1" max="200" data-pref="cap_max" value="${prefNum('cap_max',30)}" style="width:70px"> orders a month</label><label class="mu">Rush fee: faster <input type="number" min="0" max="200" data-pref="fee_fast" value="${prefNum('fee_fast',25)}" style="width:70px">% · fastest <input type="number" min="0" max="200" data-pref="fee_fastest" value="${prefNum('fee_fastest',40)}" style="width:70px">%</label><label class="mu">Buddy actions <select data-prefs="buddy_acts"><option value="1"${buddyOn()?' selected':''}>On</option><option value="0"${buddyOn()?'':' selected'}>⛔ Stopped for everyone</option></select></label><label class="mu">Celebration sound link <input type="url" data-prefs="celebrate_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.celebrate_sound||'')}" style="width:210px"></label><label class="mu">Party song link <input type="url" data-prefs="party_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.party_sound||'')}" style="width:210px"></label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label></div>
    <div class="mu" style="font-size:12px;margin-top:8px">Deadline = the day you received the order + the working days of the deliverable (set in Price lists) + the safety days. Fridays are not counted. You can still set a manual deadline inside any order.</div></div>`;
 }
 // ----- reminders tab + own events -----
@@ -2230,6 +2262,7 @@ const seenAct=new Set(),BA=[];
 const actText=a=>{const n=ename(a.from_user);return ({hi:n+' says hi 👋',slap:n+' slapped you on the back of the head 👊',ask:n+' asks: '+(a.body||''),deliver:n+' delivered to you: '+(a.body||''),party:'🎉 '+n+' started the party!'})[a.act]||''};
 function onBuddyAct(a){
   if(!me||isClient()||!a||seenAct.has(a.id))return;seenAct.add(a.id);
+  if(!buddyOn())return;
   if(a.from_user===me.id)return;if(a.to_user&&a.to_user!==me.id)return;
   if(Date.now()-new Date(a.created_at)>90000)return;
   if(a.act==='party'){partyStart(ename(a.from_user));return}
@@ -2251,21 +2284,27 @@ function kbMenu(){
   m.style.left=Math.max(8,Math.min(innerWidth-300,KB.x-120))+'px';
   m.innerHTML=`<b>Send my buddy to…</b><select id="kbm_to">${T.map(t=>`<option value="${t.id}">${esc(dname(t))}</option>`).join('')}</select>
    <input id="kbm_t" placeholder="Message (for Ask / Deliver)">
-   <div class="kbm-r"><button data-k="hi">👋 Say hi</button><button data-k="slap">👊 Slap</button><button data-k="ask">🙏 Ask</button><button data-k="deliver">📦 Deliver</button>${boss?'<button data-k="party">🎉 Party for all</button>':''}<button data-k="joke">😄 Joke</button><button data-k="x">✕</button></div>`;
+   <div class="kbm-r"><button data-k="hi">👋 Say hi</button><button data-k="slap">👊 Slap</button><button data-k="ask">🙏 Ask</button><button data-k="deliver">📦 Deliver</button>${boss?'<button data-k="party">🎉 Party for all</button>':''}<button data-k="joke">😄 Joke</button><button data-k="stop">⛔ Stop all</button><button data-k="x">✕</button></div>`;
   document.body.appendChild(m);
-  m.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='x')return kbMenuClose();if(k==='joke'){kbMenuClose();const j=kDeck('joke',KJOKE);kbReact('wave',j[0],3200);setTimeout(()=>{if(KB.el)kbReact('dance',j[1]+' · Ba dum tss',4200)},3300);return}kbSendAct(k)});
+  m.querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='x')return kbMenuClose();if(k==='stop'){kbStopAll();return}if(k==='joke'){kbMenuClose();const j=kDeck('joke',KJOKE);kbReact('wave',j[0],3200);setTimeout(()=>{if(KB.el)kbReact('dance',j[1]+' · Ba dum tss',4200)},3300);return}kbSendAct(k)});
 }
 async function kbSendAct(act){
+  if(!buddyOn()){kbMenuClose();return toast('Buddy actions are switched off by the admin')}
   const to=($('#kbm_to')||{}).value,body=(($('#kbm_t')||{}).value||'').trim(),boss=perms&&perms.orders_manage;
   if(act!=='party'&&!to)return toast('Choose who first');
   if((act==='ask'||act==='deliver')&&!body)return toast('Write the message first');
   const ck='kb_cnt_'+today(),n=+kbLS(ck,0);
   if(!boss&&act!=='party'&&n>=2){kbMenuClose();if(KB.el)kbSay(KB.el,'Please stop playing and get back to work. We are grown-ups now!',4500);return}
-  const {error}=await sb.from('buddy_acts').insert({from_user:me.id,to_user:act==='party'?null:to,act,body:body||null});
-  if(error)return toast('Could not send: '+error.message+' (run SQL 018 first)');
-  kbMenuClose();if(!boss)kbSet(ck,n+1);
-  if(act==='party'){partyStart(dname(me));return}
-  if(KB.el){kbSay(KB.el,'On my way to '+ename(to).split(' ')[0]+'!',1200);KB.away=Date.now()+15000}
+  kbMenuClose();
+  const who=act==='party'?'everyone':ename(to).split(' ')[0];
+  kbUndoBar((act==='party'?'Party starts':'Sending '+act+' to '+who)+' in',5000,async()=>{
+    if(!buddyOn())return;
+    const {error}=await sb.from('buddy_acts').insert({from_user:me.id,to_user:act==='party'?null:to,act,body:body||null});
+    if(error)return toast('Could not send: '+error.message+' (run SQL 018 first)');
+    if(!boss)kbSet(ck,n+1);
+    if(act==='party'){partyStart(dname(me));return}
+    if(KB.el){kbSay(KB.el,'On my way to '+who+'!',1200);KB.away=Date.now()+15000}
+  });
 }
 function partyStart(by){
   const ms=30000;
@@ -2276,7 +2315,8 @@ function partyStart(by){
   if(document.getElementById('bdparty'))return;
   const T=team.filter(t=>t.active&&t.role!=='client').slice(0,10),el=document.createElement('div');el.id='bdparty';
   const items=T.map((t,i)=>{const d=document.createElement('div');d.className='kb-run kb-pd';d.style.left=(6+i*(88/Math.max(1,T.length-1)))+'%';d.style.bottom=((i%3)*16)+'px';d.style.animationDelay=(i*.07)+'s';d.innerHTML='<canvas width="24" height="44" class="kb-c"></canvas>';el.appendChild(d);return {cv:d.querySelector('canvas'),L:kLook(t)}});
-  el.insertAdjacentHTML('afterbegin',`<div class="kb-big">🎶 ${esc(by)} started a party!</div>`);
+  el.insertAdjacentHTML('afterbegin',`<div class="kb-big">🎶 ${esc(by)} started a party!</div><button class="btn sm" id="pstop" style="position:fixed;top:14px;right:14px;z-index:99999;pointer-events:auto">⛔ Stop</button>`);
+  setTimeout(()=>{const b=document.getElementById('pstop');if(b)b.onclick=kbStopAll},0);
   document.body.appendChild(el);
   let f=0;const iv=setInterval(()=>{f++;items.forEach((o,i)=>{try{kDraw(o.cv,o.L,'dance',f+i,false)}catch(e){}})},200);
   setTimeout(()=>{clearInterval(iv);el.remove();try{SNDSTOP&&SNDSTOP()}catch(e){}},ms);
@@ -2297,6 +2337,7 @@ function miniHtml(){
 }
 function miniTick(){
   if(!miniOn||!me)return;
+  try{autoOut()}catch(e){}
   const s=stateOf(me.id),now=Date.now();
   if(miniLastSt&&miniLastSt!==s.st){miniLastSt=s.st;render();return}
   miniLastSt=s.st;
@@ -2436,6 +2477,7 @@ function kDraw(cv,L,pose,f,talk){
   else if(up){R(3,Y+2,3,12,sh);R(3,Y,3,3,sk);R(18,Y+2,3,12,sh);R(18,Y,3,3,sk)}
   else if(pose==='sip'){arm(3,Y+13,3,11,Y+23);R(18,Y+13,3,6,sh);R(15,Y+9+(f%2?0:1),6,4,sh);R(14,Y+7+(f%2?0:1),3,3,sk);R(15,Y+3,5,6,'#fff');R(15,Y+3,5,2,'#B8873F');R(16,Y-2-(f%3),1,2,'#ffffff90')}
   else if(pose==='phone'){R(3,Y+14,3,7,sh);R(18,Y+14,3,7,sh);R(6,Y+20,12,3,sh);R(9,Y+17,6,6,'#233b57');R(10,Y+18,4,4,f%2?'#7fd6ff':'#4aa8e0');R(8,Y+22,3,3,sk);R(13,Y+22,3,3,sk)}
+  else if(pose==='type'){R(3,Y+14,3,8,sh);R(18,Y+14,3,8,sh);R(4,Y+21+(f%2),4,3,sk);R(16,Y+21+(f%2?0:1),4,3,sk)}
   else if(pose==='crack'){R(1,Y+16,5,3,sh);R(0,Y+18,3,3,sk);R(18,Y+16,5,3,sh);R(21,Y+18,3,3,sk)}
   else{const sw=walk?(f%2?2:-2):0;arm(3,Y+13-bob,3,11,Y+23-bob+sw);arm(18,Y+13-bob,3,11,Y+23-bob-sw)}
   // head
@@ -2484,6 +2526,14 @@ function kbPick(){
 }
 let kbLast=0;
 function kbTick(){
+  KB.beat=Date.now();
+  try{kbTick0()}catch(e){
+    try{console.error('buddy',e)}catch(_){}
+    KB.errs=(KB.errs||0)+1;KB.key='';KB.react=null;KB.until=0;
+    clearTimeout(KB.loopT);KB.loopT=setTimeout(kbTick,KB.errs>30?3000:250);
+  }
+}
+function kbTick0(){
   if(!KB.el){return}
   const now=Date.now(),dt=Math.min(100,now-(kbLast||now));kbLast=now;
   const vw=innerWidth;
@@ -2521,7 +2571,8 @@ function kbTick(){
   KB.el.style.left=(KB.x-36)+'px';KB.cv.style.transform=KB.dir<0&&!nap?'scaleX(-1)':'';
   KB.el.querySelector('.kb-say').style.left=Math.max(-KB.x+80,Math.min(0,vw-KB.x-170))+'px';
   if(nap&&Math.floor(now/900)%2===0&&!KB.el._z){KB.el._z=1;kbSay(KB.el,'z Z z',600)}else if(!nap)KB.el._z=0;
-  kbVisitor(now,dt);
+  try{kbVisitor(now,dt)}catch(e){KB.vis=null;BA.length=0}
+  clearTimeout(KB.loopT);
   const delay=moving||KB.react||pose==='dance'?33:nap?300:100;
   KB.loopT=setTimeout(kbTick,delay);
 }
@@ -2590,6 +2641,7 @@ function buddyForMsg(m){
 function buddyTick(){
   if(!me||isClient())return;
   if(miniOn){try{render()}catch(e){}}
+  if(kbEnabled()&&KB.loopT&&KB.beat&&Date.now()-KB.beat>6000&&!document.hidden){clearTimeout(KB.loopT);KB.loopT=null}
   if(kbEnabled()&&!KB.loopT)kbStart();
   if(!kbEnabled()&&KB.loopT)kbStop();
   let last=0;try{last=+localStorage.getItem('bd_last')||0}catch(e){}
@@ -2598,6 +2650,250 @@ function buddyTick(){
   let n=+kbLS('bd_n',0);kbSet('bd_n',n+1);kbSet('bd_last',Date.now());
   buddyPlay(['crack','coffee','stretch'][n%3]);
 }
+
+// ---------- v0.31: auto check-out, attendance edit, amend reports, morning greeting, office scene, buddy stop ----------
+const otOkMe=()=>msgs.some(m=>m.kind==='ot_ok'&&m.to_user===me.id&&new Date(m.created_at).toLocaleDateString('en-CA')===today());
+const dayDone=()=>{if(!me||!dailyRule(me))return false;const s=stateOf(me.id);return s.st==='left'&&s.ms>=8*36e5-6e4&&!otOkMe()};
+let AO=0;
+function autoOut(){
+  if(!me||isClient()||!dailyRule(me)||AO)return;
+  const s=stateOf(me.id);
+  if(s.st==='left'||s.st==='none'||s.ms<8*36e5||otOkMe())return;
+  AO=1;
+  let at=Date.now();
+  if(s.st==='working'||s.st==='meeting')at=Math.max(s.since+1000,Date.now()-(s.ms-8*36e5));
+  punch('out',new Date(at).toISOString()).then(()=>{try{notify('Checked out ✅','Your 8 hours are complete, so you were checked out automatically. Great work today!')}catch(e){}}).catch(()=>{}).finally(()=>setTimeout(()=>{AO=0},60000));
+}
+// ----- admin: edit attendance of one person on one day -----
+let pe=null;
+const peT=iso=>{const d=new Date(iso);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const peAt=t=>new Date(pe.d+'T'+(t||'00:00')+':00').toISOString();
+const PEK={in:'Check in',out:'Check out',break_start:'Break start',break_end:'Break end',meeting_start:'Meeting start',meeting_end:'Meeting end'};
+function peSnap(){if(!pe)return;pe.rows.forEach((r,i)=>{const el=document.getElementById('pet'+i);if(el&&el.value)r.t=el.value})}
+function peStats(){const rs=pe.rows.filter(r=>!r.gone&&r.t).map(r=>({kind:r.kind,at:peAt(r.t)}));const s=dayStats(rs);return s}
+function peModal(){
+  const t=team.find(x=>x.id===pe.u)||{},s=peStats();
+  return `<div class="modal"><div style="width:520px;max-width:94vw"><h3 style="margin-top:0">Attendance · ${esc(dname(t))}</h3><div class="mu" style="margin-bottom:10px">${fdate(pe.d)} · result: <b>${s.inAt?(Math.round(s.ms/36e5*100)/100)+' h':'no hours'}</b>${s.open?' <span class="late">(no check-out)</span>':''}</div>
+  <table>${pe.rows.map((r,i)=>r.gone?'':`<tr><td>${PEK[r.kind]||r.kind}</td><td><input type="time" id="pet${i}" value="${r.t||''}"></td><td><button class="btn sm" data-a="peDel" data-i="${i}">Remove</button></td></tr>`).join('')||'<tr><td class="mu">No entries on this day.</td></tr>'}</table>
+  <div class="row" style="margin-top:10px"><select id="peK">${Object.keys(PEK).map(k=>`<option value="${k}">${PEK[k]}</option>`).join('')}</select><input type="time" id="peAt" value="11:00"><button class="btn" data-a="peAdd">+ Add</button><button class="btn" data-a="pe8" title="Moves the check-out so the day equals 8 hours">Set 8 hours</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn pri" data-a="peSave">Save</button><button class="btn" data-a="peClose">Cancel</button></div></div></div>`;
+}
+const peActs={
+  peOpen:t=>{const u=t.dataset.u,d=t.dataset.d,ev=RP.ev.filter(e=>e.user_id===u&&new Date(e.at).toLocaleDateString('en-CA')===d).sort((a,b)=>new Date(a.at)-new Date(b.at));pe={u,d,rows:ev.map(e=>({id:e.id,kind:e.kind,t:peT(e.at),t0:peT(e.at)}))};render()},
+  peClose:()=>{pe=null;render()},
+  peDel:t=>{peSnap();const r=pe.rows[+t.dataset.i];if(r){if(r.id)r.gone=true;else pe.rows.splice(+t.dataset.i,1)}render()},
+  peAdd:()=>{peSnap();const k=$('#peK').value,tt=$('#peAt').value;if(!tt)return toast('Choose a time');pe.rows.push({kind:k,t:tt});render()},
+  pe8:()=>{
+    peSnap();const live=()=>pe.rows.filter(r=>!r.gone&&r.t);
+    const inn=live().filter(r=>r.kind==='in').sort((a,b)=>a.t.localeCompare(b.t))[0];
+    if(!inn)return toast('Add a check-in first');
+    let out=live().filter(r=>r.kind==='out').pop();if(!out){out={kind:'out',t:inn.t};pe.rows.push(out)}
+    const mn=x=>{const [h,m]=x.split(':').map(Number);return h*60+m},fm=n=>{n=Math.max(0,Math.min(1439,n));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
+    let m0=mn(inn.t)+480;
+    for(let i=0;i<5;i++){out.t=fm(m0);const ms=peStats().ms;m0+=Math.round((8*36e5-ms)/6e4);if(Math.abs(8*36e5-ms)<6e4)break}
+    out.t=fm(m0);render();
+  },
+  async peSave(){
+    peSnap();const {u,d}=pe;let err=null;
+    for(const r of pe.rows){
+      try{
+        if(r.id&&r.gone){const x=await sb.from('attendance_events').delete().eq('id',r.id);if(x.error)err=x.error}
+        else if(r.id&&r.t!==r.t0){const x=await sb.from('attendance_events').update({at:peAt(r.t)}).eq('id',r.id);if(x.error)err=x.error}
+        else if(!r.id&&!r.gone&&r.t){const x=await sb.from('attendance_events').insert({user_id:u,kind:r.kind,at:peAt(r.t),device:'admin edit',client_uid:crypto.randomUUID()});if(x.error)err=x.error}
+      }catch(e){err=e}
+    }
+    if(err)return toast('Not allowed: '+(err.message||err)+' (run SQL 019 first)');
+    try{await tell([u],`${dname(me)} corrected your attendance for ${fdate(d)}.`)}catch(e){}
+    pe=null;toast('Attendance updated ✓');await loadReport();await reload();
+  }
+};
+// ----- amend reports -----
+let amr=null;
+const amPending=(k,id)=>{const a=amLast(k==='part'?'part':'order',id);return a&&!a.report?a:null};
+function amrModal(){
+  const a=amends.find(x=>x.id===amr.id);if(!a){amr=null;return ''}
+  const o=orders.find(x=>x.id===a.order_id)||{};
+  return `<div class="modal"><div style="width:560px;max-width:92vw"><h3 style="margin-top:0">Amends report</h3>
+   <div class="mu" style="margin-bottom:6px">${esc(otitle(o))} · amend #${a.round}</div>
+   <div class="amnote" style="white-space:pre-wrap;margin-bottom:10px">${esc(a.details)}</div>
+   <div class="mu" style="margin-bottom:6px">Before this goes to review, write what you did for each amend:</div>
+   <textarea id="amr_t" rows="7" style="width:100%" placeholder="1- … done&#10;2- … done&#10;(anything not done and why)"></textarea>
+   <div class="row" style="margin-top:12px"><button class="btn pri" data-a="amrSave">✔ Done · send</button><button class="btn" data-a="amrClose">Cancel</button></div></div></div>`;
+}
+const amrGate=(act,k,id,t)=>{const a=amPending(k,id);if(!a)return false;amr={id:a.id,act,ds:{...t.dataset}};render();return true};
+const amrActs={
+  amrClose:()=>{amr=null;render()},
+  async amrSave(){
+    const v=($('#amr_t').value||'').trim();if(v.length<10)return toast('Please write what was done (at least a short sentence)');
+    const a=amends.find(x=>x.id===amr.id),o=orders.find(x=>x.id===(a||{}).order_id)||{};
+    const {error}=await sb.from('order_amends').update({report:v,done_at:new Date().toISOString(),done_by:me.id}).eq('id',amr.id);
+    if(error)return toast('Could not save: '+error.message+' (run SQL 019 first)');
+    try{await tell(admins().map(x=>x.id),`${dname(me)} finished amend #${a.round} of "${o.title||''}". Report: ${v.slice(0,300)}`)}catch(e){}
+    const {act,ds}=amr;amr=null;a.report=v;a.done_at=new Date().toISOString();
+    await A[act]({dataset:ds});
+  }
+};
+// ----- buddy: stop switch + cancellable sending -----
+const buddyOn=()=>String(prefs.buddy_acts==null?'1':prefs.buddy_acts)!=='0';
+let kbPend=null;
+function kbUndoBar(txt,ms,fire){
+  kbUndoClear();
+  const b=document.createElement('div');b.id='kbund';
+  b.innerHTML=`<span>${esc(txt)}</span> <b id="kbund_n">${Math.ceil(ms/1000)}</b>s <button id="kbund_x">✕ Cancel</button>`;
+  document.body.appendChild(b);
+  let left=ms;const iv=setInterval(()=>{left-=250;const n=document.getElementById('kbund_n');if(n)n.textContent=Math.max(0,Math.ceil(left/1000))},250);
+  const t=setTimeout(()=>{kbUndoClear();fire()},ms);
+  kbPend={iv,t};
+  document.getElementById('kbund_x').onclick=()=>{kbUndoClear();toast('Cancelled')};
+}
+function kbUndoClear(){if(kbPend){clearInterval(kbPend.iv);clearTimeout(kbPend.t);kbPend=null}const b=document.getElementById('kbund');if(b)b.remove()}
+function kbStopAll(){
+  kbUndoClear();BA.length=0;kbMenuClose();
+  try{SNDSTOP&&SNDSTOP()}catch(e){}SNDSTOP=null;
+  const p=document.getElementById('bdparty');if(p)p.remove();
+  const c=document.getElementById('cel');if(c)c.remove();
+  if(KB.vis){try{KB.vis.el.remove()}catch(e){}KB.vis=null}
+  KB.away=0;KB.react=null;KB.until=0;
+  if(KB.el)KB.el.style.display='';
+  try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+}
+// ----- morning greeting (full-height character that speaks) -----
+let MG=null;
+function mgTasks(){
+  const L=[],td=today();
+  orders.filter(o=>o.status==='active'&&o.editor_id===me.id&&!parts.some(p=>p.order_id===o.id)&&!o.hold_reason&&!o.in_review).sort((a,b)=>(!!b.priority-!!a.priority)||(a.due_date||'9999').localeCompare(b.due_date||'9999')).forEach(o=>{
+    const am=amLast('order',o.id);L.push((am&&!am.report?'تعديلات ':'')+otitle(o).replace(/🔥 /,'')+(o.due_date?' ، التسليم '+fdate(o.due_date):''))});
+  parts.filter(p=>p.editor_id===me.id&&!p.done&&!p.in_review&&!p.hold_reason).forEach(p=>{const o=orders.find(x=>x.id===p.order_id);if(o&&o.status==='active'){const am=amLast('part',p.id);L.push((am&&!am.report?'تعديلات ':'')+ILBL(p.item)+' بتاع '+otitle(o).replace(/🔥 /,''))}});
+  appts.filter(a=>a.status==='accepted'&&a.day===td&&(a.reviewer===me.id||a.requester===me.id)).forEach(a=>L.push('ميعاد الساعة '+hm12(a.at_time)+(a.topic?' '+a.topic:'')));
+  rems.filter(r=>!r.done&&r.remind_at&&new Date(r.remind_at).toLocaleDateString('en-CA')===td).forEach(r=>L.push(r.title));
+  return L.slice(0,8);
+}
+function mgText(first,L){
+  let t=`صباح الخير يا ${first}. يا رب يومك يكون حلو جدا وسعيد. حابب أفكرك إنت عندك إيه النهارده، وإن شاء الله تتوفق وتقدر تشتغل وتطلع إنتاجية قوية. `;
+  t+=L.length?'إنت وراك: '+L.map((x,i)=>(i+1)+'، '+x).join('. ')+'. ربنا يوفقك.':'مفيش حاجة متسجلة عليك النهارده. لو فاضي كلم مينا يديك شغل.';
+  return t;
+}
+function mgSpeak(){
+  if(!MG||!window.speechSynthesis)return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(MG.text);u.lang='ar-EG';u.rate=.95;
+    const vs=speechSynthesis.getVoices(),v=vs.find(x=>/^ar[-_]EG/i.test(x.lang))||vs.find(x=>/^ar/i.test(x.lang));if(v)u.voice=v;
+    u.onstart=()=>{MG.talk=true};u.onend=u.onerror=()=>{MG.talk=false};
+    MG.talk=true;speechSynthesis.speak(u);
+  }catch(e){MG.talk=false}
+}
+function morningShow(){
+  if(document.getElementById('mg'))return;
+  const first=String(dname(me)||'').split(' ')[0]||'',L=mgTasks(),text=mgText(first,L);
+  MG={text,talk:false,f:0};
+  const el=document.createElement('div');el.id='mg';
+  el.innerHTML=`<div class="mg-ch"><canvas width="24" height="44"></canvas></div>
+   <div class="mg-card"><h2>☀️ ${esc(first)}</h2><div class="mg-sp" dir="rtl">صباح الخير يا ${esc(first)} 🌿<br>يا رب يومك يكون حلو جدا وسعيد.<br>حابب أفكرك إنت عندك إيه النهارده، وإن شاء الله تتوفق وتطلع إنتاجية قوية.</div>
+   <ol dir="rtl" class="mg-ol">${L.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>مفيش حاجة متسجلة عليك النهارده</li>'}</ol>
+   <div class="row"><button class="btn" id="mg_r">🔊 Again</button><button class="btn" id="mg_m">🔇 Stop voice</button><button class="btn pri" id="mg_ok">✓ Let's go</button></div></div>`;
+  document.body.appendChild(el);
+  const cv=el.querySelector('canvas'),Lk=kLook(tm(me.id)||me);
+  MG.iv=setInterval(()=>{MG.f++;try{kDraw(cv,Lk,MG.talk?'wave':'stand',MG.f,MG.talk)}catch(e){}},230);
+  const close=()=>{clearInterval(MG.iv);try{speechSynthesis.cancel()}catch(e){}el.remove();MG=null};
+  document.getElementById('mg_ok').onclick=close;
+  document.getElementById('mg_m').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}MG.talk=false};
+  document.getElementById('mg_r').onclick=mgSpeak;
+  try{speechSynthesis.getVoices()}catch(e){}
+  setTimeout(mgSpeak,700);
+}
+function morningCheck(){
+  if(!me||isClient()||miniOn||document.getElementById('splash')||document.getElementById('mg'))return;
+  const k='greet_'+me.id+'_'+today();if(kbLS(k,''))return;
+  if(dailyRule(me)&&!events.some(e=>e.user_id===me.id&&e.kind==='in'&&new Date(e.at).toLocaleDateString('en-CA')===today()))return;
+  kbSet(k,'1');
+  if(new Date().getHours()>=17)return;
+  morningShow();
+}
+setInterval(()=>{try{morningCheck()}catch(e){}},4000);
+// ----- presence (who is reviewing what) -----
+let pres=[],presKey='';
+async function setPresence(k,id){
+  if(!me||isClient())return;const key=k?k+id:'';if(key===presKey)return;presKey=key;
+  try{
+    if(!k){await sb.from('presence').delete().eq('user_id',me.id);return}
+    const r=rowOf(k,id);if(!r)return;
+    await sb.from('presence').upsert({user_id:me.id,order_id:k==='part'?r.order_id:r.id,part_id:k==='part'?r.id:null,kind:'review',at:new Date().toISOString()});
+  }catch(e){}
+}
+document.addEventListener('focusin',ev=>{const id=ev.target&&ev.target.id||'';const m=/^r[cn](order|part)(\d+)$/.exec(id);if(m)setPresence(m[1],+m[2])});
+// ----- office scene (Clients tab) -----
+const OF={pos:{},walk:{},f:0};
+function officeData(){
+  const now=Date.now(),eds=new Map();
+  const workOf=uid=>{
+    const o=orders.find(x=>x.status==='active'&&x.editor_id===uid&&!parts.some(p=>p.order_id===x.id)&&!x.hold_reason&&!x.in_review);
+    if(o)return {o,label:otitle(o).replace(/🔥 /,''),st:'work'};
+    const p=parts.find(x=>x.editor_id===uid&&!x.done&&!x.in_review&&!x.hold_reason&&(orders.find(y=>y.id===x.order_id)||{}).status==='active');
+    if(p){const oo=orders.find(y=>y.id===p.order_id);return {o:oo,label:ILBL(p.item)+' · '+otitle(oo).replace(/🔥 /,''),st:'work'}}
+    const o2=orders.find(x=>x.status==='active'&&x.editor_id===uid&&x.in_review);
+    if(o2)return {o:o2,label:otitle(o2).replace(/🔥 /,''),st:'wait'};
+    const p2=parts.find(x=>x.editor_id===uid&&!x.done&&x.in_review);
+    if(p2){const oo=orders.find(y=>y.id===p2.order_id);if(oo)return {o:oo,label:ILBL(p2.item)+' · '+otitle(oo).replace(/🔥 /,''),st:'wait'}}
+    return null};
+  team.filter(t=>t.active&&!['client','owner'].includes(t.role)).forEach(t=>{
+    const w=workOf(t.id),s=stateOf(t.id);
+    if(w||s.st==='working'||s.st==='break'||s.st==='meeting')eds.set(t.id,{t,w,s});
+  });
+  const desks=[...eds.values()].slice(0,14);
+  const deskOf=(oid,pid)=>{const r=pid?parts.find(x=>x.id===pid):orders.find(x=>x.id===oid);const uid=r&&(r.editor_id);return desks.findIndex(d=>d.t.id===uid)};
+  const rv=[];
+  const owner=team.find(t=>t.role==='owner');
+  const ids=new Set(owner?[owner.id]:[]);
+  pres.filter(p=>now-new Date(p.at)<20*60000).forEach(p=>ids.add(p.user_id));
+  ids.forEach(uid=>{
+    const t=tm(uid);if(!t)return;
+    let idx=-1,rev=false;const p=pres.find(x=>x.user_id===uid&&now-new Date(x.at)<20*60000);
+    if(p){idx=deskOf(p.order_id,p.part_id);rev=idx>=0}
+    if(idx<0){// default: first item waiting for this reviewer
+      const q=[...orders.filter(o=>o.status==='active'&&o.in_review&&!parts.some(pp=>pp.order_id===o.id)&&(o.reviewer_id?o.reviewer_id===uid:t.role==='owner')).map(o=>[null,o]),...parts.filter(pp=>pp.in_review&&!pp.done&&(pp.reviewer_id?pp.reviewer_id===uid:t.role==='owner')).map(pp=>[pp,null])];
+      if(q.length){const x=q[0];idx=desks.findIndex(d=>d.t.id===(x[0]?x[0].editor_id:x[1].editor_id));rev=idx>=0&&!!p}
+    }
+    rv.push({t,idx,rev});
+  });
+  return {desks,rv};
+}
+const OFW=160;
+function officeHtml(){
+  if(!me||isClient())return '';
+  const {desks,rv}=officeData();
+  if(!desks.length&&!rv.length)return '';
+  const W=Math.max(desks.length,3)*OFW+40;
+  const dh=desks.map((d,i)=>{
+    const here=['working','meeting','break'].includes(d.s.st);
+    return `<div class="of-d" style="left:${20+i*OFW}px"><div class="of-lb" title="${esc(d.w?d.w.label:'')}">${esc(d.w?d.w.label:'No order')}</div>
+     <div class="of-cc" data-u="${d.t.id}" data-st="${here?d.s.st:'none'}" data-w="${d.w?d.w.st:''}"><canvas width="24" height="44"></canvas></div>
+     <div class="of-desk"><i class="of-mon${here&&d.s.st==='working'?' on':''}"></i></div>
+     <div class="of-nm">${esc(String(dname(d.t)).split(' ')[0])}</div></div>`}).join('');
+  const rh=rv.map(r=>{
+    const tx=r.idx>=0?20+r.idx*OFW+112:20+Math.max(0,desks.length)*OFW-10;
+    const from=OF.pos[r.t.id]!=null?OF.pos[r.t.id]:tx;
+    return `<div class="of-rv" data-u="${r.t.id}" data-tx="${tx}" style="left:${from}px"><div class="of-bub"${r.rev?'':' hidden'}>Reviewing…</div><canvas width="24" height="44"></canvas><div class="of-nm">${esc(String(dname(r.t)).split(' ')[0])}</div></div>`}).join('');
+  return `<div class="card"><h3 style="margin-top:0">🏢 Live office <span class="mu" style="font-weight:400;font-size:13px">· who is working on what, right now</span></h3><div class="of-wrap"><div class="of" style="width:${W}px">${dh}${rh}</div></div></div>`;
+}
+function officeDraw(){
+  const root=document.getElementById('office')||document.querySelector('.of');if(!root)return;
+  const now=Date.now();OF.f++;
+  root.querySelectorAll('.of-cc').forEach(c=>{
+    const t=tm(c.dataset.u);if(!t)return;const st=c.dataset.st,cv=c.querySelector('canvas');
+    c.style.visibility=st==='none'?'hidden':'visible';
+    const pose=st==='working'&&c.dataset.w!=='wait'?'type':st==='break'?'sip':st==='meeting'?'phone':'stand';
+    try{kDraw(cv,kLook(t),pose,OF.f,false)}catch(e){}
+  });
+  root.querySelectorAll('.of-rv').forEach(r=>{
+    const u=r.dataset.u,tx=+r.dataset.tx,cur=parseFloat(r.style.left);
+    if(Math.abs(cur-tx)>1){r.style.left=tx+'px';OF.walk[u]=now+1300;r.querySelector('canvas').style.transform=tx<cur?'scaleX(-1)':''}
+    OF.pos[u]=tx;
+    const t=tm(u);if(!t)return;
+    try{kDraw(r.querySelector('canvas'),kLook(t),now<(OF.walk[u]||0)?'walk':'stand',OF.f,false)}catch(e){}
+  });
+}
+setInterval(()=>{try{if(tab==='clients')officeDraw()}catch(e){}},300);
 
 // ---------- client portal ----------
 const PSTEPS=[['Received',1],['Editing',2],['Color grading',4],['Final touches',5],['Delivered',8]];
@@ -3206,6 +3502,7 @@ const A={
   rvOpen:t=>{rv={k:t.dataset.k,id:+t.dataset.id};render()},
   rvClose:()=>{rv=null;render()},
   async rvPick(t){
+    if(!(t.__amr)&&amrGate('rvPick',rv.k,rv.id,t))return;
     const row=rowOf(rv.k,rv.id),rid=t.dataset.id,o=rv.k==='part'?orders.find(x=>x.id===row.order_id):row,n=revsOf(rv.k,rv.id).length+1;
     const {error}=await sb.from(rv.k==='part'?'order_parts':'orders').update({in_review:true,reviewer_id:rid,review_note:null,hold_reason:null}).eq('id',row.id);
     if(error)return toast('Not allowed: '+error.message+' (run SQL 011 first)');
@@ -3214,6 +3511,7 @@ const A={
     toast('Sent to '+ename(rid)+' for review');rv=null;await reload();
   },
   async rvDecide(t){
+    setPresence('',0);
     const k=t.dataset.k,id=+t.dataset.id,res=t.dataset.res,row=rowOf(k,id),o=k==='part'?orders.find(x=>x.id===row.order_id):row,key=k+id;
     const c=parseInt($('#rc'+key).value||'0',10)||0,note=($('#rn'+key).value||'').trim();
     if(res==='changes'&&c<1)return toast('Write how many comments you left (at least 1)');
@@ -3359,6 +3657,7 @@ const A={
   },
   async review(t){
     const o=orders.find(x=>x.id==t.dataset.id);
+    if(amrGate('review','order',o.id,t))return;
     const {error}=await sb.from('orders').update({in_review:true,hold_reason:null,review_note:null}).eq('id',o.id);
     if(error)return toast('Not allowed');
     await logPerf('review',o.editor_id,o,null,{});
@@ -3581,6 +3880,7 @@ const A={
   },
   async partReview(t){
     const p=parts.find(x=>x.id==t.dataset.id),o=orders.find(x=>x.id===p.order_id);
+    if(amrGate('partReview','part',p.id,t))return;
     const {error}=await sb.from('order_parts').update({in_review:true,review_note:null,hold_reason:null}).eq('id',p.id);
     if(error)return toast('Not allowed');
     await logPerf('review',p.editor_id,o,p.id,{item:p.item});
@@ -3942,6 +4242,7 @@ document.addEventListener('keydown',ev=>{if(ev.target.id==='mb'&&ev.key==='Enter
 window.addEventListener('online',async()=>{await flush();if(me&&!isClient()&&!chan)subscribe();await loadAll();if(me)render()});
 window.addEventListener('offline',()=>{offline=true;if(me)render()});
 setInterval(flush,30000);
+Object.assign(A,peActs,amrActs);
 setInterval(()=>{try{tick21()}catch(e){}},30000);
 setInterval(()=>{try{wellTick()}catch(e){}},1000);
 setInterval(beat,120000);
