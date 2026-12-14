@@ -225,6 +225,15 @@ body:has(.mini){overflow:hidden;background:#1a1a1a}
 @media(prefers-reduced-motion:reduce){.kb-f *,.kb-run{animation:none!important}}
 @media(max-width:700px){.kb-say{max-width:150px}}
 .pt-ok{font-size:11px;color:#9bd16b;font-weight:500}
+.ptabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.ptb{background:#232329;color:inherit;border:1px solid var(--line);border-radius:99px;padding:10px 18px;cursor:pointer;font:inherit}.ptb.on{background:#5B2BD1;border-color:#5B2BD1;color:#fff}.ptn{background:#ef5b5b;color:#fff;border-radius:99px;font-size:12px;padding:0 7px;margin-left:4px}
+.pt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.pt-stats>div{background:#1a1a20;border:1px solid var(--line);border-radius:14px;padding:12px 16px}.pt-stats big{display:block;font-size:22px;font-weight:700}.pt-stats small{color:#9a9aa8}
+.pt-grid2{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.pn-lay{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}.pn-side{position:sticky;top:12px}.pn-sum{background:#1a1a20;border:1px solid #7FAB3D;border-radius:16px;padding:16px}.pn-tot{font-size:20px;font-weight:700;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.pn-bar{display:none}
+.tabs2{display:flex;gap:8px;margin:14px 0}.tb2{background:#232329;color:inherit;border:1px solid var(--line);border-radius:99px;padding:9px 18px;cursor:pointer;font:inherit}.tb2.on{background:#5B2BD1;border-color:#5B2BD1;color:#fff}
+.lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9a9aa8;margin:12px 0 6px}
+.own-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.own{background:#1a1a20;border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px}.own.on{border-color:#7FAB3D;background:#1d261a}.own-p{font-size:19px;font-weight:700}
+.cnt{display:flex;align-items:center;gap:12px;margin-top:6px}.cnt button{width:32px;height:32px;border-radius:9px;border:0;background:#2c2c36;color:#fff;font-size:19px;cursor:pointer}.cnt i{font-style:normal;font-size:18px;min-width:20px;text-align:center}
+@media(max-width:860px){.pt-grid2,.pn-lay{grid-template-columns:1fr}.pn-side{position:static}.pn-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#1a1a20;border-top:1px solid var(--line);padding:10px 14px;justify-content:space-between;align-items:center}.pt.wide{padding-bottom:80px}.pt-stats{grid-template-columns:1fr 1fr 1fr}}
 .pk-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:8px}.pk{position:relative;text-align:left;background:#1a1a20;color:inherit;border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:4px}.pk.on{border-color:#7FAB3D;background:#1d261a}.pk small{opacity:.75}.pk-p big{font-size:20px;font-weight:700}.pk-p s{opacity:.6}.pk-s{color:#7FAB3D;font-size:12px;font-weight:700}.pk-b{position:absolute;top:-9px;right:10px;background:#9B3FD0;color:#fff;border-radius:99px;font-size:11px;padding:1px 9px}
 .pk-r{display:flex;justify-content:space-between;gap:10px;margin-top:6px}.pt-chat{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0}.pt-cb{max-width:82%;padding:7px 11px;border-radius:12px;background:#26262e;white-space:pre-wrap}.pt-cb.me{align-self:flex-end;background:#3a1f54}
 .pt-crew{margin:18px 0 4px}.pt-p{display:flex;align-items:center;gap:8px;background:#1a1a20;border:1px solid var(--line);border-radius:14px;padding:4px 10px;font-size:13px}
@@ -489,7 +498,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.33.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.33.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -2133,7 +2142,7 @@ function cmsgCard(){
      <div class="row" style="margin-top:6px"><input id="cmr${cid}" placeholder="Reply…" value="${esc(cmDraft[cid]||'')}" oninput="cmDraft[${cid}]=this.value" style="flex:1;min-width:180px"><button class="btn sm pri" data-a="cmSend" data-id="${cid}">Send</button>${n?`<button class="btn sm" data-a="cmRead" data-id="${cid}">Mark read</button>`:''}</div></div>`}).join('')+`</div>`;
 }
 // ----- client requests: client side -----
-let cqFileObj=null,pmsg='';
+let cqFileObj=null,pmsg='',ptab='orders',ptdone=false;
 const egp=n=>'EGP '+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});
 const cPrices=()=>(portal&&portal.cat&&portal.cat.prices)||{};
 const cOffers=()=>!!(portal&&portal.cat&&portal.cat.offers);
@@ -2202,27 +2211,67 @@ function cqSave(){
   cq.rows=cq.rows.map((r,i)=>({item:$('#cqi'+i)?$('#cqi'+i).value:r.item,qty:$('#cqq'+i)?$('#cqq'+i).value:r.qty,note:$('#cqn'+i)?$('#cqn'+i).value:r.note}));
 }
 function ptMsgs(){
-  const L=portal.msgs||[],P=portal.pays||[];
-  const pays=P.length?`<div style="margin-top:12px"><div style="font-weight:700">💵 Your deposits</div>${P.slice(0,6).map(p=>`<div class="pk-r"><span>${egp(p.amount)} <span class="mu" style="font-size:12px">· ${agoT(p.at)}</span></span><span>${p.status==='confirmed'?'✅ Received':p.status==='rejected'?'❌ Not accepted':'⏳ Waiting for confirmation'}</span></div>`).join('')}</div>`:'';
-  return `<div class="pt-box info" style="margin-top:14px"><b>💬 Message Mina</b><div class="mu" style="font-size:12px">Only the studio owner reads this.</div>
-   <div class="pt-chat" id="pchat">${L.map(m=>`<div class="pt-cb${m.mine?' me':''}">${esc(m.body)}<div class="mu" style="font-size:11px">${agoT(m.at)}</div></div>`).join('')||'<div class="mu" style="font-size:13px">No messages yet.</div>'}</div>
-   <div class="row"><textarea id="pmsg" placeholder="Write to Mina…" style="flex:1;min-width:200px;min-height:60px" oninput="pmsg=this.value">${esc(pmsg)}</textarea><button class="btn pri" data-a="pmSend">Send</button></div>${pays}</div>`;
+  const L=portal.msgs||[];
+  return `<div class="pt-box info"><h2 style="margin:0 0 2px">💬 Message Mina</h2><div class="mu" style="font-size:13px">Only the studio owner reads this.</div>
+   <div class="pt-chat" id="pchat" style="max-height:420px">${L.map(m=>`<div class="pt-cb${m.mine?' me':''}">${esc(m.body)}<div class="mu" style="font-size:11px">${agoT(m.at)}</div></div>`).join('')||'<div class="mu" style="font-size:13px">No messages yet.</div>'}</div>
+   <div class="row"><textarea id="pmsg" placeholder="Write to Mina…" style="flex:1;min-width:200px;min-height:60px" oninput="pmsg=this.value">${esc(pmsg)}</textarea><button class="btn pri" data-a="pmSend">Send</button></div></div>`;
+}
+let pdFile=null,pdAmt='';
+function ptPay(os){
+  const total=os.reduce((a,o)=>a+(o.price!=null?+o.price:0),0),paid=+portal.paid||0,left=Math.max(0,total-paid),P=portal.pays||[];
+  return `<div class="pt-box info"><h2 style="margin:0 0 8px">💵 Payments</h2>
+   <div class="own-g"><div class="own"><small class="mu">Orders total</small><div class="own-p">${egp(total)}</div></div><div class="own on"><small class="mu">Paid</small><div class="own-p">${egp(paid)}</div></div><div class="own"><small class="mu">Remaining</small><div class="own-p">${egp(left)}</div></div></div>
+   <div class="lbl" style="margin-top:16px">Send a deposit</div>
+   <div class="mu" style="font-size:13px;margin-bottom:8px">Transfer by InstaPay to <b style="color:#fff">01097033310</b>, then add the amount and a screenshot. We confirm it and deduct it from your balance.</div>
+   <div class="row"><input id="pdamt" type="number" min="0" placeholder="Amount in EGP" value="${esc(pdAmt)}" oninput="pdAmt=this.value" style="width:160px"><label class="btn sm" style="cursor:pointer">📎 ${pdFile?esc(pdFile.name.slice(0,24)):'Add screenshot'}<input type="file" accept="image/*" onchange="A.pdFile(this)" style="display:none"></label><button class="btn pri" data-a="pdSend">Send deposit</button></div>
+   ${P.length?`<div class="lbl" style="margin-top:16px">Your deposits</div>${P.slice(0,10).map(p=>`<div class="pk-r"><span>${egp(p.amount)} <span class="mu" style="font-size:12px">· ${agoT(p.at)}</span></span><span>${p.status==='confirmed'?'✅ Received':p.status==='rejected'?'❌ Not accepted':'⏳ Waiting for confirmation'}</span></div>`).join('')}`:''}</div>`;
+}
+function cqLines(q){
+  const c=cqCounts(cq.rows),L=[];
+  const lab=it=>it==='reel1'?'1st Reel':it==='reel2'?'Reel · 2nd and after':ILBL(it);
+  const rem={...c};
+  if(q.pk){L.push({t:q.pk.name+' package',n:1,p:q.pk.price});q.pk.items.forEach(([it,n])=>{rem[it]-=n})}
+  Object.entries(rem).forEach(([it,n])=>{if(n>0)L.push({t:lab(it),n,p:n*(cPrices()[it]||0)})});
+  return L;
+}
+function cqTabs(){return `<div class="tabs2"><button class="tb2${cq.mode==='pk'?' on':''}" data-a="cqMode" data-m="pk">📦 Packages</button><button class="tb2${cq.mode==='own'?' on':''}" data-a="cqMode" data-m="own">🎬 Build your own</button></div>`}
+function cqOwn(){
+  const pr=cPrices(),cnt=cqCounts(cq.rows);
+  const grp=[['🎞 Films',k=>/^film/.test(k)],['📱 Reels',k=>k==='reel'],['🖼 Stories',k=>/^stories/.test(k)],['🎬 Teaser',k=>k==='teaser']];
+  const cat=cqCat().filter(c=>c[0]!=='other');
+  const qty=k=>k==='reel'?((cnt.reel1||0)+(cnt.reel2||0)):(cnt[k]||0);
+  return grp.map(([t,f])=>{const L=cat.filter(c=>f(c[0]));if(!L.length)return '';
+    return `<div class="lbl">${t}</div><div class="own-g">${L.map(c=>{const n=qty(c[0]),u=cqUnit(c[0]);return `<div class="own${n?' on':''}"><b>${esc(c[1])}</b>${c[0]==='reel'?'<small class="mu">1st 1,000 · next 500 each</small>':''}<div class="own-p">${u!=null?egp(u):''}</div><div class="cnt"><button data-a="cqInc" data-i="${c[0]}" data-d="-1">−</button><i>${n}</i><button data-a="cqInc" data-i="${c[0]}" data-d="1">+</button></div></div>`}).join('')}</div>`}).join('');
+}
+function cqSummary(){
+  const q=cqQuote(),hasP=Object.keys(cPrices()).length,dep=Math.max(0,+cq.dep||0),L=cqLines(q);
+  return `<div class="pn-sum"><b>🧾 Your order</b>
+   ${L.length?L.map(l=>`<div class="pk-r"><span>${l.n>1?l.n+' × ':''}${esc(l.t)}</span><span>${hasP?egp(l.p):''}</span></div>`).join(''):'<div class="mu" style="margin:8px 0">Choose a package or add items.</div>'}
+   ${q.save?`<div class="pk-r" style="color:#7FAB3D"><span>You save with the package</span><span>− ${egp(q.save)}</span></div>`:''}
+   ${q.fee?`<div class="pk-r"><span>Rush fee (+${q.pct}%)</span><span>${egp(q.fee)}</span></div>`:''}
+   ${hasP?`<div class="pk-r pn-tot"><span>Total</span><span>${egp(q.total)}</span></div>`:''}
+   ${q.unpriced?'<div class="mu" style="font-size:12px">Some items are priced after we review them.</div>':''}
+   ${hasP?`<div class="lbl" style="margin-top:14px">Deposit (optional)</div>
+   <input id="cqdep" type="number" min="0" placeholder="Amount in EGP" value="${esc(cq.dep||'')}" style="width:100%" onchange="A.cqRefresh()">
+   <div class="mu" style="font-size:12px;margin:6px 0">InstaPay to <b style="color:#fff">01097033310</b>, then add the screenshot. It is deducted from your order.</div>
+   <label class="btn sm" style="display:inline-block;cursor:pointer">📎 ${cqFileObj?esc(cqFileObj.name.slice(0,22)):'Add screenshot'}<input type="file" accept="image/*" onchange="A.cqFile(this)" style="display:none"></label>
+   ${dep>0?`<div class="mu" style="font-size:13px;margin-top:8px">Remaining after deposit: <b style="color:#fff">${egp(Math.max(0,q.total-dep))}</b></div>`:''}`:''}
+   <button class="btn pri" data-a="cqSend" style="width:100%;margin-top:12px;padding:13px">Send to Storya</button>
+   <button class="btn" data-a="cqClose" style="width:100%;margin-top:8px">Cancel</button></div>`;
 }
 function ptReq(){
   const hist=(portal.requests||[]).slice(0,6).map(q=>`<div class="pt-rp me"><span class="mu">${esc(q.title||'Request')} · ${agoT(q.at)} · ${q.status==='pending'?'⏳ Waiting for our team to confirm':q.status==='approved'?'✅ Confirmed. It is now one of your orders':'Not possible right now'}</span><div>${(q.items||[]).map(i=>esc(lineTxt(i))).join(' · ')}</div>${q.reply?`<div class="mu" style="margin-top:4px">${esc(q.reply)}</div>`:''}</div>`).join('');
-  const cat=cqCat();
-  const form=cq?`<div class="pt-box info" style="margin-top:12px"><b>${cq.order?'➕ Add to your order: '+esc(cq.title):'➕ Ask for more work'}</b><div class="mu" style="font-size:12px;margin-bottom:8px">Choose what you need, how many, and write every detail you like. We will confirm it${cq.order?' and add it to this order.':' and it appears here as a new order.'}</div>
+  if(!cq)return '';
+  const q=cqQuote(),hasP=Object.keys(cPrices()).length;
+  return `<div class="pn-lay"><div class="pn-main pt-box info"><h2 style="margin:0 0 2px">${cq.order?'➕ Add to your order':'➕ New order'}</h2><div class="mu" style="font-size:13px;margin-bottom:10px">${cq.order?'Pick what to add. We confirm it and add it to this order.':'Pick a package or build your own. We confirm it and it appears here as a new order.'}</div>
     <div class="row"><input id="cqt" placeholder="Title (for example: Mina & Mary wedding)" value="${esc(cq.title)}" style="flex:1;min-width:200px"><label class="mu">Wedding date <input id="cqw" type="date" value="${esc(cq.wedding)}"></label></div>
-    ${cqPkgCards()}
-    <div class="mu" style="font-size:12px;margin-top:12px">${cOffers()?'Or choose the items one by one':''}</div>
-    ${cq.rows.map((r,i)=>`<div class="row" style="margin-top:8px"><select id="cqi${i}" onchange="A.cqRefresh()">${cat.map(c=>`<option value="${esc(c[0])}"${c[0]===r.item?' selected':''}>${esc(c[1])}${cqUnit(c[0])!=null?' · '+egp(cqUnit(c[0])):''}</option>`).join('')}</select><label class="mu">How many <input id="cqq${i}" onchange="A.cqRefresh()" type="number" min="1" max="50" value="${esc(r.qty)}" style="width:70px"></label><input id="cqn${i}" placeholder="Details for this one (optional)" value="${esc(r.note)}" style="flex:1;min-width:160px">${cq.rows.length>1?`<button class="btn sm" data-a="cqDel" data-i="${i}">✕</button>`:''}</div>`).join('')}
-    <div class="row" style="margin-top:8px"><button class="btn sm" data-a="cqAdd">+ Add another item</button></div>
+    ${cOffers()?cqTabs():''}
+    ${cq.mode==='pk'&&cOffers()?cqPkgCards().replace(/<div style="margin-top:12px"><div style="font-weight:700">[^<]*<\/div>/,'<div>'):cqOwn()}
     ${speedBox()}
-    ${cqPriceBox()}
-    <textarea id="cqd" placeholder="Anything else we should know: songs, style, deadline, links…" style="width:100%;margin-top:10px;min-height:90px">${esc(cq.details)}</textarea>
-    <div class="row" style="margin-top:10px"><button class="btn pri" data-a="cqSend">Send to Storya</button><button class="btn" data-a="cqClose">Cancel</button></div></div>`
-   :`<div class="row" style="margin-top:10px"><button class="btn pri" data-a="cqOpen">➕ Ask for more work</button></div>`;
-  return `<div class="pt-box need" style="margin-top:14px"><b>Need more from us?</b><div class="mu" style="font-size:13px">Add anything on any package, as many as you like.</div>${form}${hist?`<div style="margin-top:10px">${hist}</div>`:''}</div>`;
+    <div class="lbl" style="margin-top:14px">Notes</div><textarea id="cqd" placeholder="Anything else we should know: songs, style, deadline, links, or something not in the list…" style="width:100%;min-height:90px">${esc(cq.details)}</textarea>
+    ${hist?`<div style="margin-top:14px"><div class="lbl">Your recent requests</div>${hist}</div>`:''}</div>
+   <div class="pn-side">${cqSummary()}</div></div>
+   <div class="pn-bar"><div><div class="mu" style="font-size:12px">Total</div><b style="font-size:19px">${hasP?egp(q.total):'—'}</b></div><button class="btn pri" data-a="cqSend" style="padding:12px 22px">Send ›</button></div>`;
 }
 // ----- monthly target box -----
 function tgSum(uid){
@@ -3140,15 +3189,18 @@ function portalHtml(){
   const nmO=o=>[o.wedding_date?dmy(o.wedding_date):'',o.title].filter(Boolean).join(' ');
   const nxt=act.map(o=>o.due_date).filter(d=>d&&d>=today()).sort()[0];
   const feed=os.flatMap(o=>(o.activity||[]).filter(a=>a.at).map(a=>({o,a}))).sort((x,y)=>String(y.a.at).localeCompare(String(x.a.at))).slice(0,6);
-  const lrail=`<div class="pt-rail"><div class="pt-box info"><b>Your orders</b>${os.map(o=>`<button class="pt-nav" data-a="ptGo" data-id="${o.id}"><span class="ptn1">${esc(nmO(o))}</span><span class="ptn2"><i style="width:${pPct(o)}%"></i></span><small class="mu">${o.status==='delivered'?'Delivered ✓':pPct(o)+'% · in progress'}</small></button>`).join('')||'<div class="mu">No orders yet.</div>'}</div>
-   <div class="pt-box info"><b>At a glance</b><div class="pt-gl"><div><big>${act.length}</big><small>in progress</small></div><div><big>${dn.length}</big><small>delivered</small></div></div>${nxt?`<div class="mu" style="font-size:13px;margin-top:8px">Next expected delivery: <b style="color:#fff">${fdate(nxt)}</b></div>`:''}</div></div>`;
   const right=`<div class="pt-rail"><div class="pt-box info"><b>How we work on your film</b>${[['Footage received','We check and back up everything you sent.'],['Cutting your story','We pick the best moments and build the story.'],['Montage & music','Editing, music and sound come together.'],['Color grading','We give it its final look.'],['Final touches','Last checks, then a full watch of the exported file.'],['Ready to share','You receive your link.']].map((x,i)=>`<div class="pt-how"><i>${i+1}</i><div><b>${x[0]}</b><div class="mu" style="font-size:12px">${x[1]}</div></div></div>`).join('')}</div>
    <div class="pt-box info"><b>Latest updates</b>${feed.map(f=>`<div class="pt-up"><span>${esc(CL[Math.min(7,f.a.stage||0)])}</span><small class="mu">${esc(nmO(f.o))} · ${agoT(f.a.at)}</small></div>`).join('')||'<div class="mu" style="font-size:13px">Updates will show here.</div>'}</div>
    <div class="pt-box need"><b>Want something changed?</b><div class="mu" style="font-size:13px;margin-top:4px">Once an order is delivered you will see a "Need a change?" box on its card. Write your comments there and the team starts right away.</div></div></div>`;
-  return `<div class="pt wide"><div class="pt-head"><div class="brand" style="padding:0"><img src="${LOGO}" alt="">Storya</div><button class="btn sm" data-a="logout">Sign out</button></div>
-   <div class="pt-grid">${lrail}<div class="pt-mid"><div class="pt-hello"><h1>${hi}, ${esc(portal.name)}</h1><div class="mu">${act.length?`We are working on ${act.length} order${act.length>1?'s':''} for you right now.`:'Here is where every one of your orders stands.'}</div></div>${ptReq()}${portalOfficeHtml()}${ptMsgs()}
+  const un=(portal.msgs||[]).filter(m=>!m.mine).length;
+  const stat=`<div class="pt-stats"><div><big>${act.length}</big><small>in progress</small></div><div><big>${dn.length}</big><small>delivered</small></div><div><big>${nxt?fdate(nxt):'—'}</big><small>next delivery</small></div></div>`;
+  const tabs=`<div class="ptabs">${[['orders','📋 My orders',act.length],['new','➕ New order',0],['msgs','💬 Messages',0],['pay','💵 Payments',0]].map(x=>`<button class="ptb${ptab===x[0]?' on':''}" data-a="ptTab" data-t="${x[0]}">${x[1]}${x[2]?` <span class="ptn">${x[2]}</span>`:''}</button>`).join('')}</div>`;
+  const ordersTab=`<div class="pt-grid2"><div>${stat}${portalOfficeHtml()}
    <h3 class="pt-h">In progress · ${act.length}</h3>${act.map(portalOrder).join('')||'<div class="mu">Nothing in progress right now.</div>'}
-   ${dn.length?`<h3 class="pt-h">Delivered · ${dn.length}</h3>${dn.map(portalOrder).join('')}`:''}</div>${right}</div></div>`;
+   ${dn.length?`<h3 class="pt-h" style="cursor:pointer" data-a="ptDone">Delivered · ${dn.length} <span class="mu" style="font-size:13px">${ptdone?'▾ hide':'▸ show'}</span></h3>${ptdone?dn.map(portalOrder).join(''):''}`:''}</div>${right}</div>`;
+  const body=ptab==='new'?(ptReq()||'<div class="mu">Loading…</div>'):ptab==='msgs'?ptMsgs():ptab==='pay'?ptPay(os):ordersTab;
+  return `<div class="pt wide"><div class="pt-head"><div class="brand" style="padding:0"><img src="${LOGO}" alt="">Storya</div><button class="btn sm" data-a="logout">Sign out</button></div>
+   <div class="pt-hello"><h1>${hi}, ${esc(portal.name)}</h1><div class="mu">${act.length?`We are working on ${act.length} order${act.length>1?'s':''} for you right now.`:'Here is where every one of your orders stands.'}</div></div>${tabs}<div class="pt-body">${body}</div></div>`;
 }
 
 
@@ -3522,8 +3574,25 @@ const A={
     await tell([r.from_user],`✏️ Your early leave was corrected by the admin: ${fdate(day)}${at?' at '+at:''}, ${hrs} h${makeup.length?'. Make-up: '+makeup.map(m=>fdate(m.day)+' +'+m.hours+'h').join(', '):'. No make-up days.'}`);
     le=null;toast('Saved. '+ename(r.from_user)+' was told.');await reload();
   },
-  cqOpen:t=>{const oid=t&&t.dataset&&t.dataset.o?+t.dataset.o:null,o=oid&&(portal.orders||[]).find(x=>x.id===oid);cq={order:oid,speed:'normal',title:o?o.title:'',wedding:'',details:'',rows:[{item:cqCat()[0][0],qty:1,note:''}],pkg:null,dep:''};cqFileObj=null;render();window.scrollTo(0,0);const m=document.querySelector('.pt-mid');if(m&&m.scrollIntoView)m.scrollIntoView()},
-  cqClose:()=>{cq=null;cqFileObj=null;render()},
+  cqOpen:t=>{const oid=t&&t.dataset&&t.dataset.o?+t.dataset.o:null,o=oid&&(portal.orders||[]).find(x=>x.id===oid);cq={order:oid,speed:'normal',title:o?o.title:'',wedding:'',details:'',rows:[],pkg:null,dep:'',mode:cOffers()?'pk':'own'};cqFileObj=null;ptab='new';render();window.scrollTo(0,0);const m=document.querySelector('.pt-mid');if(m&&m.scrollIntoView)m.scrollIntoView()},
+  cqClose:()=>{cq=null;cqFileObj=null;ptab='orders';render()},
+  ptTab:t=>{ptab=t.dataset.t;if(ptab==='new'&&!cq)return A.cqOpen({dataset:{}});if(ptab!=='new'){cqSave()}render();if(ptab==='msgs')setTimeout(()=>{const c=$('#pchat');if(c)c.scrollTop=c.scrollHeight},50)},
+  ptDone:()=>{ptdone=!ptdone;render()},
+  cqMode:t=>{cqSave();cq.mode=t.dataset.m;render()},
+  cqInc:t=>{cqSave();const it=t.dataset.i,d=+t.dataset.d;let r=cq.rows.find(x=>x.item===it);
+    if(!r){if(d>0)cq.rows.push({item:it,qty:1,note:''})}else{r.qty=Math.max(0,Math.min(50,(parseInt(r.qty)||1)+d));if(!r.qty)cq.rows=cq.rows.filter(x=>x!==r)}
+    cqSkip=true;render()},
+  pdFile:el=>{const f=el.files&&el.files[0];if(f&&f.size>8*1024*1024){toast('The image is over 8 MB');el.value='';return}pdFile=f||null;render()},
+  async pdSend(){
+    const el=$('#pdamt'),a=parseFloat((el&&el.value)||pdAmt);
+    if(!(a>0))return toast('Enter the amount first');
+    if(!pdFile)return toast('Add the InstaPay screenshot');
+    const up=await sb.storage.from('proofs').upload(`${me.id}/${Date.now()}-${pdFile.name.replace(/[^\w.\-]/g,'_')}`,pdFile);
+    if(up.error)return toast('Could not upload the screenshot: '+up.error.message);
+    const {error}=await sb.rpc('client_pay_add',{p_amount:a,p_proof:up.data.path,p_note:'Deposit'});
+    if(error)return toast('Could not send: '+error.message);
+    pdFile=null;pdAmt='';await loadPortal();render();toast('Sent ✓ We will confirm it shortly');
+  },
   async cpView(t){
     const p=cpays.find(x=>x.id==t.dataset.id);if(!p||!p.proof_path)return;
     const {data,error}=await sb.storage.from('proofs').createSignedUrl(p.proof_path,300);
