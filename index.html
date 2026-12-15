@@ -498,7 +498,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.33.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.34.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -657,13 +657,21 @@ const admins=()=>team.filter(t=>t.active&&['owner','partner'].includes(t.role)&&
 async function tell(ids,body){if(ids.length)await sb.from('messages').insert(ids.map(id=>({to_user:id,body,kind:'chat'})))}
 
 // ---------- prices ----------
-const BASE_ITEMS=[['reel1','1st Reel'],['reel2','2nd Reel'],['reel3','3rd Reel and after'],['stories','Stories 10-15'],['stories_15_20','Stories 15-20'],['stories_20_30','Stories 20-30'],['teaser','Teaser 1 min'],['film_3_4','Film 3-4 min'],['film_4_5','Film 4-5 min'],['film_6_8','Film 6-10 min'],['film_10_15','Film 10-15 min'],['film_15_25','Film 15-25 min'],['film_25_45','Film 25-45 min'],['film_45p','Film 45+ min'],['film_4_10','Film 4-10 min (old)'],['long_film','Long Film 12-20 min (old)'],['cutting','Cutting task']];
+const BASE_ITEMS=[['reel1','1st Reel'],['reel2','2nd Reel'],['reel3','3rd Reel and after'],['stories','Stories 10-15'],['stories_15_20','Stories 15-20'],['stories_20_30','Stories 20-30'],['teaser','Teaser 1 min'],['film_3_4','Film 3-4 min'],['film_4_5','Film 4-5 min'],['film_6_8','Film 6-10 min'],['film_10_15','Film 10-15 min'],['film_15_25','Film 15-25 min'],['film_25_45','Film 25-45 min'],['film_45p','Film 45+ min'],['film_4_10','Film 4-10 min (old)'],['long_film','Long Film 12-20 min (old)'],['cutting','Cutting task'],['com_30','Commercial up to 30 sec'],['com_60','Commercial up to 1 min'],['com_stories','Commercial stories (set of 20)'],['clip_4','Video clip up to 4 min'],['yt_10','YouTube video up to 10 min'],['short_film','Short film'],['feature_film','Long film']];
+const CATS=[{k:'wedding',t:'💍 Wedding',g:[['🎞 Films',k=>/^film/.test(k)],['📱 Reels',k=>k==='reel'],['🖼 Stories',k=>/^stories/.test(k)],['🎬 Teaser',k=>k==='teaser']]},
+ {k:'commercial',t:'📺 Commercial',g:[['📺 Ads',k=>/^com_(30|60)$/.test(k)],['🖼 Stories',k=>k==='com_stories']]},
+ {k:'clip',t:'🎵 Video clip',g:[['🎵 Video clip',k=>k==='clip_4'],['📱 Extras',k=>k==='reel'||k==='stories']]},
+ {k:'youtube',t:'▶️ YouTube',g:[['▶️ Videos',k=>k==='yt_10']]},
+ {k:'short',t:'🎬 Short films',g:[['🎬 Short film',k=>k==='short_film']]},
+ {k:'long',t:'🎞 Long films',g:[['🎞 Long film',k=>k==='feature_film']]}];
 // how many boxes (✓) each finished deliverable fills in the editor's monthly target
-const TW={reel1:1/3,reel2:1/3,reel3:1/3,stories:1,stories_15_20:1,stories_20_30:1,teaser:1/3,cutting:1/3,film_3_4:2/3,film_4_5:1,film_6_8:1,film_4_10:1,film_10_15:4/3,film_15_25:5/3,film_25_45:2,film_45p:2,long_film:4/3};
+const TW={reel1:1/3,reel2:1/3,reel3:1/3,stories:1,stories_15_20:1,stories_20_30:1,teaser:1/3,cutting:1/3,film_3_4:2/3,film_4_5:1,film_6_8:1,film_4_10:1,film_10_15:4/3,film_15_25:5/3,film_25_45:2,film_45p:2,long_film:4/3,com_30:2/3,com_60:1,com_stories:1,clip_4:5/3,yt_10:4/3,short_film:2,feature_film:4};
 const twOf=i=>TW[i]!=null?TW[i]:1;
 const frac=v=>{const w=Math.floor(v+1e-6),r=v-w,f=Math.abs(r-1/3)<.04?'⅓':Math.abs(r-2/3)<.04?'⅔':'';return f?(w?w+f:f):String(Math.round(v*10)/10)};
 // offers (only for clients on the Standard list)
 const PKG=[
+ {k:'cm1',cat:'commercial',name:'Monthly plan',sub:'4 ads up to 30 sec · 20 stories over the month',items:[['com_30',4],['com_stories',1]],price:8400,pop:1},
+ {k:'cl1',cat:'clip',name:'Clip + Reel + Stories',sub:'Video clip up to 4 min · 1 Reel · Stories',items:[['clip_4',1],['reel1',1],['stories',1]],price:6000},
  {k:'p6a',name:'Film + Reel',sub:'Film 6-10 min · 1 Reel',items:[['film_6_8',1],['reel1',1]],price:2500},
  {k:'p6b',name:'Film + Reel + Stories',sub:'Film 6-10 min · 1 Reel · Stories',items:[['film_6_8',1],['reel1',1],['stories',1]],price:3250},
  {k:'p6c',name:'The full pack',sub:'Film 6-10 min · 1 Reel · Stories · Teaser',items:[['film_6_8',1],['reel1',1],['stories',1],['teaser',1]],price:4000,pop:1},
@@ -760,7 +768,7 @@ function recompute(order_id){
 }
 
 // ---------- workload, expected dates, performance ----------
-const ETA={reel1:.5,reel2:.5,reel3:.5,stories:1,teaser:.5,film_3_4:3,film_4_5:3,film_6_8:3,film_4_10:3,long_film:4.5}; // working days of editing per deliverable (before Finals)
+const ETA={reel1:.5,reel2:.5,reel3:.5,stories:1,teaser:.5,film_3_4:3,film_4_5:3,film_6_8:3,film_4_10:3,long_film:4.5,film_10_15:4,film_15_25:5,film_25_45:7,film_45p:10,stories_15_20:1.5,stories_20_30:2,cutting:.5,com_30:2,com_60:3,com_stories:2,clip_4:5,yt_10:3,short_film:8,feature_film:15}; // working days of editing per deliverable (before Finals)
 const etaOf=i=>ETA[i]??(pitems.find(x=>x.key===i)||{}).days??2;
 const isoDay=d=>d.toLocaleDateString('en-CA');
 function addWork(n){const d=new Date();let left=Math.ceil(n);while(left>0){d.setDate(d.getDate()+1);if(d.getDay()!==5)left--}return d}
@@ -2154,6 +2162,8 @@ function cqCat(){
   (portal.catalog||[]).forEach(c=>{if(c.key&&c.label&&(!have||pr[c.key]!=null))m.set(c.key,c.label)});
   m.set('other','Something else (describe it)');return [...m];
 }
+const catKeys=c=>cqCat().map(x=>x[0]).filter(k=>c.g.some(g=>g[1](k)));
+const cqCats=()=>{const have=Object.keys(cPrices()).length;return CATS.filter(c=>c.k==='wedding'?true:(have?catKeys(c).some(k=>k!=='reel'&&k!=='stories'):false))};
 const cqUnit=it=>{const pr=cPrices();return it==='reel'?pr.reel1:pr[it]};
 function cqCounts(rows){
   const c={};let R=0;
@@ -2185,9 +2195,9 @@ function cqQuote(){
 }
 function cqPkgCards(){
   if(!cOffers())return '';
-  const pr=cPrices(),ok=PKG.filter(p=>p.items.every(([it])=>pr[it]!=null));
+  const pr=cPrices(),ok=PKG.filter(p=>(p.cat||'wedding')===(cq.cat||'wedding')&&p.items.every(([it])=>pr[it]!=null));
   if(!ok.length)return '';
-  return `<div style="margin-top:12px"><div style="font-weight:700">📦 Packages · better value than single items</div><div class="pk-g">${ok.map(p=>{const reg=p.items.reduce((a,[it,q])=>a+q*(pr[it]||0),0);return `<button class="pk${cq.pkg===p.k?' on':''}" data-a="cqPkg" data-k="${p.k}">${p.pop?'<span class="pk-b">Most popular</span>':''}<b>${esc(p.name)}</b><small>${esc(p.sub)}</small><span class="pk-p"><s>${egp(reg)}</s> <big>${egp(p.price)}</big></span><span class="pk-s">You save ${egp(Math.max(0,reg-p.price))}</span></button>`}).join('')}</div></div>`;
+  return `<div style="margin-top:12px"><div style="font-weight:700">📦 Packages · better value than single items</div><div class="pk-g">${ok.map(p=>{const reg=p.items.reduce((a,[it,q])=>a+q*(pr[it]||0),0);return `<button class="pk${cq.pkg===p.k?' on':''}" data-a="cqPkg" data-k="${p.k}">${p.pop?'<span class="pk-b">Most popular</span>':''}<b>${esc(p.name)}</b><small>${esc(p.sub)}</small><span class="pk-p"><s>${egp(reg)}</s> <big>${egp(p.price)}</big></span>${reg>p.price?`<span class="pk-s">You save ${egp(reg-p.price)}</span>`:'<span class="pk-s">One price for all three</span>'}</button>`}).join('')}</div></div>`;
 }
 function cqPriceBox(){
   const q=cqQuote();if(!Object.keys(cPrices()).length)return '';
@@ -2234,10 +2244,12 @@ function cqLines(q){
   Object.entries(rem).forEach(([it,n])=>{if(n>0)L.push({t:lab(it),n,p:n*(cPrices()[it]||0)})});
   return L;
 }
+function cqHasPk(){const pr=cPrices();return cOffers()&&PKG.some(p=>(p.cat||'wedding')===(cq.cat||'wedding')&&p.items.every(([it])=>pr[it]!=null))}
+function cqCatBar(){const L=cqCats();if(L.length<2)return '';return `<div class="tabs2">${L.map(c=>`<button class="tb2${(cq.cat||'wedding')===c.k?' on':''}" data-a="cqCat" data-c="${c.k}">${c.t}</button>`).join('')}</div>`}
 function cqTabs(){return `<div class="tabs2"><button class="tb2${cq.mode==='pk'?' on':''}" data-a="cqMode" data-m="pk">📦 Packages</button><button class="tb2${cq.mode==='own'?' on':''}" data-a="cqMode" data-m="own">🎬 Build your own</button></div>`}
 function cqOwn(){
   const pr=cPrices(),cnt=cqCounts(cq.rows);
-  const grp=[['🎞 Films',k=>/^film/.test(k)],['📱 Reels',k=>k==='reel'],['🖼 Stories',k=>/^stories/.test(k)],['🎬 Teaser',k=>k==='teaser']];
+  const grp=(CATS.find(c=>c.k===(cq.cat||'wedding'))||CATS[0]).g;
   const cat=cqCat().filter(c=>c[0]!=='other');
   const qty=k=>k==='reel'?((cnt.reel1||0)+(cnt.reel2||0)):(cnt[k]||0);
   return grp.map(([t,f])=>{const L=cat.filter(c=>f(c[0]));if(!L.length)return '';
@@ -2264,9 +2276,10 @@ function ptReq(){
   if(!cq)return '';
   const q=cqQuote(),hasP=Object.keys(cPrices()).length;
   return `<div class="pn-lay"><div class="pn-main pt-box info"><h2 style="margin:0 0 2px">${cq.order?'➕ Add to your order':'➕ New order'}</h2><div class="mu" style="font-size:13px;margin-bottom:10px">${cq.order?'Pick what to add. We confirm it and add it to this order.':'Pick a package or build your own. We confirm it and it appears here as a new order.'}</div>
-    <div class="row"><input id="cqt" placeholder="Title (for example: Mina & Mary wedding)" value="${esc(cq.title)}" style="flex:1;min-width:200px"><label class="mu">Wedding date <input id="cqw" type="date" value="${esc(cq.wedding)}"></label></div>
-    ${cOffers()?cqTabs():''}
-    ${cq.mode==='pk'&&cOffers()?cqPkgCards().replace(/<div style="margin-top:12px"><div style="font-weight:700">[^<]*<\/div>/,'<div>'):cqOwn()}
+    <div class="row"><input id="cqt" placeholder="Title (for example: Mina & Mary wedding)" value="${esc(cq.title)}" style="flex:1;min-width:200px">${(cq.cat||'wedding')==='wedding'?`<label class="mu">Wedding date <input id="cqw" type="date" value="${esc(cq.wedding)}"></label>`:''}</div>
+    ${cqCatBar()}
+    ${cqHasPk()?cqTabs():''}
+    ${cq.mode==='pk'&&cqHasPk()?cqPkgCards().replace(/<div style="margin-top:12px"><div style="font-weight:700">[^<]*<\/div>/,'<div>'):cqOwn()}
     ${speedBox()}
     <div class="lbl" style="margin-top:14px">Notes</div><textarea id="cqd" placeholder="Anything else we should know: songs, style, deadline, links, or something not in the list…" style="width:100%;min-height:90px">${esc(cq.details)}</textarea>
     ${hist?`<div style="margin-top:14px"><div class="lbl">Your recent requests</div>${hist}</div>`:''}</div>
@@ -3008,6 +3021,7 @@ function morningShow(){
   setTimeout(mgSpeak,700);
 }
 function morningCheck(){
+  return; // v0.34: the big good-morning screen is switched off
   if(!me||isClient()||miniOn||document.getElementById('splash')||document.getElementById('mg'))return;
   const k='greet_'+me.id+'_'+today();if(kbLS(k,''))return;
   if(dailyRule(me)&&!events.some(e=>e.user_id===me.id&&e.kind==='in'&&new Date(e.at).toLocaleDateString('en-CA')===today()))return;
@@ -3574,11 +3588,12 @@ const A={
     await tell([r.from_user],`✏️ Your early leave was corrected by the admin: ${fdate(day)}${at?' at '+at:''}, ${hrs} h${makeup.length?'. Make-up: '+makeup.map(m=>fdate(m.day)+' +'+m.hours+'h').join(', '):'. No make-up days.'}`);
     le=null;toast('Saved. '+ename(r.from_user)+' was told.');await reload();
   },
-  cqOpen:t=>{const oid=t&&t.dataset&&t.dataset.o?+t.dataset.o:null,o=oid&&(portal.orders||[]).find(x=>x.id===oid);cq={order:oid,speed:'normal',title:o?o.title:'',wedding:'',details:'',rows:[],pkg:null,dep:'',mode:cOffers()?'pk':'own'};cqFileObj=null;ptab='new';render();window.scrollTo(0,0);const m=document.querySelector('.pt-mid');if(m&&m.scrollIntoView)m.scrollIntoView()},
+  cqOpen:t=>{const oid=t&&t.dataset&&t.dataset.o?+t.dataset.o:null,o=oid&&(portal.orders||[]).find(x=>x.id===oid);cq={order:oid,speed:'normal',title:o?o.title:'',wedding:'',details:'',rows:[],pkg:null,dep:'',cat:'wedding',mode:cOffers()?'pk':'own'};cqFileObj=null;ptab='new';render();window.scrollTo(0,0);const m=document.querySelector('.pt-mid');if(m&&m.scrollIntoView)m.scrollIntoView()},
   cqClose:()=>{cq=null;cqFileObj=null;ptab='orders';render()},
   ptTab:t=>{ptab=t.dataset.t;if(ptab==='new'&&!cq)return A.cqOpen({dataset:{}});if(ptab!=='new'){cqSave()}render();if(ptab==='msgs')setTimeout(()=>{const c=$('#pchat');if(c)c.scrollTop=c.scrollHeight},50)},
   ptDone:()=>{ptdone=!ptdone;render()},
   cqMode:t=>{cqSave();cq.mode=t.dataset.m;render()},
+  cqCat:t=>{cqSave();if(cq.cat===t.dataset.c)return;cq.cat=t.dataset.c;cq.rows=[];cq.pkg=null;cq.mode=cqHasPk()?'pk':'own';render()},
   cqInc:t=>{cqSave();const it=t.dataset.i,d=+t.dataset.d;let r=cq.rows.find(x=>x.item===it);
     if(!r){if(d>0)cq.rows.push({item:it,qty:1,note:''})}else{r.qty=Math.max(0,Math.min(50,(parseInt(r.qty)||1)+d));if(!r.qty)cq.rows=cq.rows.filter(x=>x!==r)}
     cqSkip=true;render()},
@@ -3644,7 +3659,7 @@ const A={
       if(up.error)return toast('Could not upload the screenshot: '+up.error.message);
       proof=up.data.path;
     }
-    const info=[qt.pk?'📦 Package: '+qt.pk.name:'',Object.keys(cPrices()).length?`💰 The client saw a total of ${egp(qt.total)}${qt.fee?` (includes rush +${qt.pct}%)`:''}${qt.unpriced?' (some items not priced)':''}`:'',dep>0?`💵 Deposit sent: ${egp(dep)} (screenshot attached, confirm it first)`:''].filter(Boolean).join('\n');
+    const info=[(cq.cat&&cq.cat!=='wedding')?'🗂 Category: '+((CATS.find(c=>c.k===cq.cat)||{}).t||cq.cat):'',qt.pk?'📦 Package: '+qt.pk.name:'',Object.keys(cPrices()).length?`💰 The client saw a total of ${egp(qt.total)}${qt.fee?` (includes rush +${qt.pct}%)`:''}${qt.unpriced?' (some items not priced)':''}`:'',dep>0?`💵 Deposit sent: ${egp(dep)} (screenshot attached, confirm it first)`:''].filter(Boolean).join('\n');
     const {error}=await sb.rpc('client_request_send',{p_title:cq.title.trim(),p_wedding:cq.wedding||null,p_items:items,p_details:[info,(cq.details||'').trim()].filter(Boolean).join('\n'),p_order:cq.order||null,p_speed:cq.speed||'normal',p_from:(estFor(items)[cq.speed||'normal']||{}).from||null,p_to:(estFor(items)[cq.speed||'normal']||{}).to||null});
     if(error)return toast('Could not send: '+error.message);
     if(dep>0){const pe=await sb.rpc('client_pay_add',{p_amount:dep,p_proof:proof,p_note:cq.title.trim()});if(pe.error)toast('Request sent, but the deposit was not saved: '+pe.error.message)}
