@@ -486,6 +486,7 @@ async function loadAll(){
   pitems=pi.data||[];rebuildItems();
   notes=nq.data||[];nreps=nrq.data||[];checks=ckq.data||[];tasks=tkq.data||[];revs=rvq.data||[];appts=apq.data||[];rems=rmq.data||[];reacts=mrq.data||[];amends=amq.data||[];prefs=Object.fromEntries((ppq.data||[]).map(x=>[x.key,x.val]));creqs=crq.data||[];
   try{const cm=await sb.from('client_msgs').select('*').order('id');cmsgs=cm.error?[]:(cm.data||[])}catch(e){cmsgs=[]}
+  try{const lq=perms.orders_manage?await sb.from('leads').select('*').order('id',{ascending:false}):{data:[]};leads=lq.error?[]:(lq.data||[])}catch(e){leads=[]}
   try{const cp=await sb.from('client_payments').select('*').order('id',{ascending:false});cpays=cp.error?[]:(cp.data||[])}catch(e){cpays=[]}
   try{const pq=await sb.from('presence').select('*');pres=pq.error?[]:(pq.data||[])}catch(e){pres=[]}
   try{const ms0=new Date();ms0.setDate(1);ms0.setHours(0,0,0,0);const mq=await sb.from('attendance_events').select('at,kind,user_id').eq('user_id',me.id).gte('at',ms0.toISOString()).order('at');myEv=mq.data||[]}catch(e){}
@@ -498,7 +499,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.34.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.35.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1495,7 +1496,7 @@ function inboxHtml(){
   if(!inbox.length)return '';
   return `<div style="position:sticky;top:0;z-index:20;margin-bottom:14px">`+inbox.map(n=>`<div class="banner" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;box-shadow:0 6px 20px rgba(0,0,0,.35)"><span>🔔 <b>${esc(n.t)}</b> · ${esc(n.b)}</span><span class="row"><button class="btn sm" data-a="inboxOpen" data-i="${n.id}">Open</button><button class="btn sm" data-a="inboxDismiss" data-i="${n.id}">✕</button></span></div>`).join('')+(inbox.length>1?`<div style="text-align:right"><button class="btn sm" data-a="inboxClear">Dismiss all</button></div>`:'')+`</div>`;
 }
-const TITLES={today:'Today',orders:'Orders',clients:'Clients',team:'Team',finance:'Finance',devices:'Devices',import:'Import',messages:'Messages',reports:'Reports',performance:'Performance',payroll:'Payroll',prices:'Price lists',tasks:'Tasks',sched:'My schedule',reminders:'Reminders',assistant:'Assistant',profile:'My profile',secretary:'Secretary',skills:'Skills'};
+const TITLES={today:'Today',orders:'Orders',clients:'Clients',leads:'Leads',team:'Team',finance:'Finance',devices:'Devices',import:'Import',messages:'Messages',reports:'Reports',performance:'Performance',payroll:'Payroll',prices:'Price lists',tasks:'Tasks',sched:'My schedule',reminders:'Reminders',assistant:'Assistant',profile:'My profile',secretary:'Secretary',skills:'Skills'};
 function render(){
   if(document.getElementById('splash')){SPL_PEND=true;return}
   const app=$('#app');
@@ -1506,7 +1507,7 @@ function render(){
   if(isClient()){cqSave();app.innerHTML=portalHtml();return}
   const tabs=['today','orders','tasks','sched','reminders','assistant','messages','profile'];
   if(me.role==='owner'||perms.orders_manage)tabs.splice(1,0,'secretary');
-  if(perms.orders_manage)tabs.push('clients');
+  if(perms.orders_manage)tabs.push('clients','leads');
   if(perms.team)tabs.push('team');
   if(perms.attendance_all)tabs.push('reports');
   if(perms.team)tabs.push('performance');
@@ -1520,7 +1521,7 @@ function render(){
   if(tab==='messages')localStorage.setItem('msg_seen',String(Math.max(0,...msgs.map(m=>m.id))));
   const nUnread=unread();document.title=(nUnread?'('+nUnread+') ':'')+'Storya';
   setBadge(nUnread+reqs.filter(forMe).length+(perms.orders_manage?orders.filter(o=>o.status==='active'&&o.in_review).length:0));
-  const v={today:todayView,orders:ordersView,clients:clientsView,team:teamView,finance:financeView,devices:devicesView,import:importView,messages:messagesView,reports:reportsView,performance:performanceView,payroll:payrollView,prices:pricesView,tasks:tasksView,sched:schedView,reminders:remView,assistant:assistantView,profile:profileView,secretary:secView,skills:skillsView}[tab]();
+  const v={today:todayView,orders:ordersView,clients:clientsView,leads:leadsView,team:teamView,finance:financeView,devices:devicesView,import:importView,messages:messagesView,reports:reportsView,performance:performanceView,payroll:payrollView,prices:pricesView,tasks:tasksView,sched:schedView,reminders:remView,assistant:assistantView,profile:profileView,secretary:secView,skills:skillsView}[tab]();
   let modal='';
   if(shown){
     const L=shown.list||[shown];
@@ -2019,7 +2020,7 @@ function secView(){
    <div class="card"><h3>Today's timeline</h3>${TL.length?TL.map(x=>`<div class="apr"><div><b>${hm12(x.t)}</b> · ${x.h}</div>${x.t<hhmm(nm)?'<span class="mu">passed</span>':''}</div>`).join(''):'<div class="mu">No appointments or reminders today.</div>'}<div style="margin-top:10px"><button class="btn sm" data-a="tab" data-t="sched">Open My schedule</button></div></div>
    <div class="card"><h3>Needs you · ${its.length}</h3>${its.map((x,i)=>`<div class="apr"><div>${i+1}. ${x.icon} ${esc(x.text)}</div><button class="btn sm" data-a="tab" data-t="${x.tab}">Open</button></div>`).join('')||'<div class="mu">All clear.</div>'}</div>
    ${absent.length?`<div class="card"><h3>Not checked in yet</h3>${absent.map(t=>`<div>${av(t,24)} ${esc(dname(t))} <span class="mu">· shift ${hhmm(shiftOf(t))}</span></div>`).join('')}</div>`:''}
-   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Office capacity: from <input type="number" min="1" max="200" data-pref="cap_min" value="${prefNum('cap_min',20)}" style="width:70px"> to <input type="number" min="1" max="200" data-pref="cap_max" value="${prefNum('cap_max',30)}" style="width:70px"> orders a month</label><label class="mu">Rush fee: faster <input type="number" min="0" max="200" data-pref="fee_fast" value="${prefNum('fee_fast',25)}" style="width:70px">% · fastest <input type="number" min="0" max="200" data-pref="fee_fastest" value="${prefNum('fee_fastest',40)}" style="width:70px">%</label><label class="mu">Buddy actions <select data-prefs="buddy_acts"><option value="1"${buddyOn()?' selected':''}>On</option><option value="0"${buddyOn()?'':' selected'}>⛔ Stopped for everyone</option></select></label><label class="mu">Celebration sound link <input type="url" data-prefs="celebrate_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.celebrate_sound||'')}" style="width:210px"></label><label class="mu">Party song link <input type="url" data-prefs="party_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.party_sound||'')}" style="width:210px"></label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label></div>
+   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Office capacity: from <input type="number" min="1" max="200" data-pref="cap_min" value="${prefNum('cap_min',20)}" style="width:70px"> to <input type="number" min="1" max="200" data-pref="cap_max" value="${prefNum('cap_max',30)}" style="width:70px"> orders a month</label><label class="mu">Rush fee: faster <input type="number" min="0" max="200" data-pref="fee_fast" value="${prefNum('fee_fast',20)}" style="width:70px">% · fastest <input type="number" min="0" max="200" data-pref="fee_fastest" value="${prefNum('fee_fastest',40)}" style="width:70px">%</label><label class="mu">Buddy actions <select data-prefs="buddy_acts"><option value="1"${buddyOn()?' selected':''}>On</option><option value="0"${buddyOn()?'':' selected'}>⛔ Stopped for everyone</option></select></label><label class="mu">Celebration sound link <input type="url" data-prefs="celebrate_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.celebrate_sound||'')}" style="width:210px"></label><label class="mu">Party song link <input type="url" data-prefs="party_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.party_sound||'')}" style="width:210px"></label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label></div>
    <div class="mu" style="font-size:12px;margin-top:8px">Deadline = the day you received the order + the working days of the deliverable (set in Price lists) + the safety days. Fridays are not counted. You can still set a manual deadline inside any order.</div></div>`;
 }
 // ----- reminders tab + own events -----
@@ -2107,7 +2108,7 @@ function assistantView(){
 }
 
 // ---------- v0.23: admin edits early leave, client requests, monthly target box ----------
-let creqs=[],cmsgs=[],cpays=[],cq=null,le=null,cmDraft={};
+let leads=[],creqs=[],cmsgs=[],cpays=[],cq=null,le=null,cmDraft={};
 const nOr=(a,b)=>a==null||a===''?b:a;
 // ----- early leave: only the admin can correct it -----
 function leaveEditCard(){
@@ -2138,6 +2139,19 @@ function cpayCard(){
   const L=cpays.filter(p=>p.status==='pending');
   if(!L.length)return '';
   return `<div class="card" style="border-color:#7FAB3D"><h3>💵 Deposits waiting · ${L.length}</h3><div class="mu" style="font-size:12px;margin-bottom:8px">Check the screenshot against your InstaPay, then confirm. A confirmed deposit is added to Income and deducted from the client's balance.</div>`+L.map(p=>`<div class="row" style="border-top:1px solid var(--line);padding:10px 0;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${esc(cname(p.client_id))}</b> · <b>${money(p.amount)}</b><div class="mu" style="font-size:12px">${esc(p.note||'')} · ${agoT(p.created_at)}</div></div>${p.proof_path?`<button class="btn sm" data-a="cpView" data-id="${p.id}">🖼 View screenshot</button>`:'<span class="mu">no screenshot</span>'}<button class="btn sm" data-a="cpNo" data-id="${p.id}">Reject</button><button class="btn sm pri" data-a="cpOk" data-id="${p.id}">Confirm received</button></div>`).join('')+`</div>`;
+}
+const LST=[['new','New'],['meeting','Meeting set'],['agreed','Agreed'],['no','Not suitable']];
+function leadsView(){
+  const f=window.leadF||'new',n=k=>leads.filter(l=>l.status===k).length;
+  const list=leads.filter(l=>l.status===f);
+  const wa=l=>{let p=String(l.phone||'').replace(/[^0-9]/g,'');if(p.startsWith('00'))p=p.slice(2);else if(p.startsWith('0'))p='20'+p.slice(1);return 'https://wa.me/'+p+'?text='+encodeURIComponent('Hello '+l.name+', thank you for contacting us. When is a good time for a quick call about your project?')};
+  const row=l=>`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${esc(l.name)}</b> <span class="mu">· ${esc(l.kind||'—')} · ${new Date(l.created_at).toLocaleDateString()}</span><div class="mu" style="margin-top:2px">${esc(l.phone)}</div></div>
+    <div class="row" style="gap:6px"><a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(l))}">WhatsApp</a><select data-lst="${l.id}">${LST.map(x=>`<option value="${x[0]}"${l.status===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div></div>
+    ${l.details?`<p style="margin:10px 0 4px;white-space:pre-wrap">${esc(l.details)}</p>`:''}
+    <div class="mu" style="font-size:13px;line-height:1.7">${l.link?`Footage: <a href="${esc(/^https?:\/\//i.test(l.link)?l.link:'about:blank')}" target="_blank" rel="noopener">${esc(l.link)}</a><br>`:''}${l.budget?`Budget: ${esc(l.budget)}<br>`:''}${l.due_wish?`Wanted by: ${esc(l.due_wish)}<br>`:''}${l.slots?`Call times: ${esc(l.slots)}`:''}</div>
+    <div class="row" style="margin-top:10px;gap:6px"><input data-lnote="${l.id}" value="${esc(l.note||'')}" placeholder="Private note (meeting result...)" style="flex:1">${l.client_id?'<span class="mu">Client created ✓</span>':`<button class="btn pri sm" data-a="leadConv" data-id="${l.id}">Convert to client</button>`}<button class="btn sm" data-a="leadDel" data-id="${l.id}">Delete</button></div></div>`;
+  return `<div class="card"><h3 style="margin:0 0 6px">Leads</h3><div class="mu" style="font-size:12px;margin-bottom:10px">People who filled the public "Work with us" page. After the meeting, press Convert to client: it creates the client and a portal login to send them.</div>
+   <div class="row" style="gap:6px;flex-wrap:wrap">${LST.map(x=>`<button class="btn sm${f===x[0]?' pri':''}" data-a="leadF" data-id="${x[0]}">${x[1]} · ${n(x[0])}</button>`).join('')}</div></div>`+(list.map(row).join('')||'<div class="card mu">Nothing here.</div>');
 }
 function cmsgCard(){
   if(!me||me.role!=='owner')return '';
@@ -2189,7 +2203,7 @@ function cqQuote(){
   Object.entries(c).forEach(([it,q])=>{if(pr[it]==null)unpriced=true;reg+=q*(pr[it]||0)});
   Object.entries(rem).forEach(([it,q])=>{if(q>0)sub+=q*(pr[it]||0)});
   if((cq.rows||[]).some(r=>r.item==='other'))unpriced=true;
-  const ld=portal.load||{},pct=cq.speed==='fastest'?(+ld.fee_fastest||40):cq.speed==='fast'?(+ld.fee_fast||25):0;
+  const ld=portal.load||{},pct=cq.speed==='fastest'?(+ld.fee_fastest||40):cq.speed==='fast'?(+ld.fee_fast||20):0;
   const fee=Math.round(sub*pct/100);
   return {pk,sub,reg,save:pk?Math.max(0,reg-sub):0,pct,fee,total:sub+fee,unpriced};
 }
@@ -2324,27 +2338,24 @@ function capCard(){
 
 // ---------- v0.24: delivery estimate, rush options, office queue, my hours ----------
 let myEv=[];
-const SPEEDS=[['normal','Normal timing','Your order takes its turn in our schedule.'],['fast','Faster','We move you ahead of the waiting orders.'],['fastest','Fastest','We start right away and finish before everything else.']];
+const SPEEDS=[['normal','Normal timing','Our standard delivery. No extra fee.'],['fast','Faster','Priority handling.'],['fastest','Fastest','Top priority. We start right away.']];
 function cqDays(item){const d=portal.load&&portal.load.days&&portal.load.days[item];return d!=null?+d:(typeof etaOf==='function'?etaOf(item):2)}
 function estFor(rows){
   const L=(portal.load&&portal.load.editors)||[],ld=portal.load||{};
-  const buf=nOr(ld.buffer,1),win=nOr(ld.window,3),rush=nOr(ld.rush_days,4);
   const days=Math.max(1,Math.ceil(rows.reduce((a,r)=>a+(Math.max(1,parseInt(r.qty)||1))*(r.item==='other'?2:cqDays(r.item)),0)));
-  const pick=k=>L.length?Math.min(...L.map(x=>+x[k]||0)):0;
-  const t=today();
-  const calc=(load,w)=>{const free=addWorkFrom(t,Math.ceil(load)),fin=addWorkFrom(free,days),from=addWorkFrom(fin,buf);return {from,to:addWorkFrom(from,w),startOn:addWorkFrom(free,1),finish:fin}};
-  const n=calc(pick('all'),win),f=calc(pick('started'),Math.max(1,win-1));
-  let fs=addWorkFrom(t,rush);if(fs>f.to)fs=f.to;
-  return {days,normal:{from:n.from,to:n.to},fast:{from:f.from<=n.from?f.from:n.from,to:f.to<=n.to?f.to:n.to},fastest:{from:fs,to:fs},fee:{fast:nOr(ld.fee_fast,25),fastest:nOr(ld.fee_fastest,40)}};
+  // delivery windows count from the day the first editor becomes free (the client never sees the studio's capacity)
+  const free=addWorkFrom(today(),Math.ceil(L.length?Math.min(...L.map(x=>+x.all||0)):0));
+  const w=(a,b)=>({from:addWorkFrom(free,a),to:addWorkFrom(free,b)});
+  return {days,normal:w(5,10),fast:w(3,5),fastest:w(2,3),fee:{fast:nOr(ld.fee_fast,20),fastest:nOr(ld.fee_fastest,40)}};
 }
 function speedBox(){
   const e=estFor(cqItems()),sp=cq.speed||'normal';
-  const txt=k=>k==='fastest'?`Ready by <span style="font-weight:700;display:inline">${fdate(e.fastest.to)}</span>`:e[k].from===e[k].to?`Ready on <span style="font-weight:700;display:inline">${fdate(e[k].from)}</span>`:`Ready between <span style="font-weight:700;display:inline">${fdate(e[k].from)}</span> and <span style="font-weight:700;display:inline">${fdate(e[k].to)}</span>`;
+  const txt=k=>e[k].from===e[k].to?`Ready on <span style="font-weight:700;display:inline">${fdate(e[k].from)}</span>`:`Ready between <span style="font-weight:700;display:inline">${fdate(e[k].from)}</span> and <span style="font-weight:700;display:inline">${fdate(e[k].to)}</span>`;
   return `<div style="margin-top:12px"><div style="font-weight:700">When do you want to receive it?</div>${SPEEDS.map(s=>`<label style="display:block;border:1.5px solid ${sp===s[0]?'#9B3FD0':'var(--line)'};border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer"><input type="radio" name="cqs" value="${s[0]}" ${sp===s[0]?'checked':''} onchange="A.cqRefresh()"> <span style="font-weight:700;display:inline">${s[1]}</span>${s[0]!=='normal'?` <span class="chip" style="background:#D2652A">Rush fee +${e.fee[s[0]]}% of the order price</span>`:''}<div style="margin-left:22px">${txt(s[0])}</div><div class="mu" style="margin-left:22px;font-size:12px">${s[2]}</div></label>`).join('')}</div>`;
 }
 function feeTxt(q){
   if(!q.speed||q.speed==='normal')return '';
-  const pct=q.speed==='fastest'?prefNum('fee_fastest',40):prefNum('fee_fast',25);
+  const pct=q.speed==='fastest'?prefNum('fee_fastest',40):prefNum('fee_fast',20);
   const base=(q.items||[]).reduce((a,i)=>a+(+i.qty||1)*(i.item==='other'?0:priceOf(q.client_id,i.item)),0);
   return {pct,amt:Math.round(base*pct/100),base};
 }
@@ -4055,6 +4066,21 @@ const A={
     if(error)return toast('Not allowed: '+error.message);await reload();
   },
   async fcDel(t){if(!confirm('Remove this cost?'))return;await sb.from('fixed_costs').delete().eq('id',+t.dataset.id);await reload()},
+  leadF(t){window.leadF=t.dataset.id;render()},
+  async leadDel(t){if(!confirm('Delete this lead?'))return;const {error}=await sb.from('leads').delete().eq('id',+t.dataset.id);if(error)return toast('Not allowed: '+error.message);await reload()},
+  async leadConv(t){
+    const l=leads.find(x=>x.id==t.dataset.id);if(!l)return;
+    let c=clients.find(x=>x.name.toLowerCase()===l.name.toLowerCase());
+    if(!c){const {data,error}=await sb.from('clients').insert({name:l.name}).select().single();if(error)return toast('Could not create client: '+error.message);c=data}
+    const base=l.name.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,14)||'client';let u=base,r=null;
+    for(let i=0;i<6&&!r;i++){
+      try{r=await createUser(l.name,u,'client',null);const {error}=await sb.from('profiles').update({client_id:c.id}).eq('id',r.id);if(error)throw new Error(error.message)}
+      catch(e){r=null;if(/already exists/.test(e.message))u=base+Math.floor(10+Math.random()*89);else throw e}
+    }
+    if(!r)return toast('Could not create the login, try again');
+    await sb.from('leads').update({client_id:c.id,status:'agreed'}).eq('id',l.id);
+    shown=r;await reload();
+  },
   async portalAdd(t){
     const c=clients.find(x=>x.id==t.dataset.id);
     const base=c.name.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,14)||'client';let u=base;
@@ -4507,7 +4533,7 @@ const A={
 };
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-a]');if(!t)return;
-  const LOCAL=['tab','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks'];
+  const LOCAL=['tab','leadF','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks'];
   if(offline&&!LOCAL.includes(t.dataset.a))return toast('No internet. Only attendance works offline. Try again when you are connected.');
   run(()=>A[t.dataset.a](t));
 });
@@ -4557,6 +4583,8 @@ document.addEventListener('change',ev=>{
   else if(d.cost!==undefined){co.st=co.st||{};co.st[d.cost]=ev.target.value}
   else if(d.amp!==undefined){const t=$('#amd');if(t)am.text=t.value;am.pid=ev.target.value;render()}
   else if(d.evf){const t=$('#evt');if(t)evd.title=t.value;evd[d.evf]=ev.target.value;render()}
+  else if(d.lst)run(async()=>{const {error}=await sb.from('leads').update({status:ev.target.value}).eq('id',+d.lst);if(error)return toast('Not allowed: '+error.message);await reload()});
+  else if(d.lnote)run(async()=>{const {error}=await sb.from('leads').update({note:ev.target.value.trim()}).eq('id',+d.lnote);if(error)return toast('Not allowed: '+error.message);toast('Saved');await reload()});
   else if(d.prefs)run(async()=>{const {error}=await sb.from('app_prefs').upsert({key:d.prefs,val:String(ev.target.value||'').trim()});if(error)return toast('Not allowed: '+error.message+' (run SQL 013 first)');toast('Saved');await reload()});
   else if(d.pref)run(async()=>{const v=ev.target.value;const {error}=await sb.from('app_prefs').upsert({key:d.pref,val:String(v)});if(error)return toast('Not allowed: '+error.message+' (run SQL 013 first)');toast('Saved');await reload()});
   else if(d.ed)run(async()=>{await sb.from('orders').update({editor_id:ev.target.value||null}).eq('id',d.ed);await reload()});
