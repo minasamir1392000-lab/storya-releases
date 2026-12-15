@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Work with us</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#111113;--c:#1b1b1f;--b:#2c2c33;--t:#f2f2f4;--m:#9a9aa6;--a:#e8c36a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:620px;margin:0 auto;padding:28px 16px 60px}h1{font-size:28px;margin:0 0 6px}p.s{color:var(--m);margin:0 0 22px}
+form{background:var(--c);border:1px solid var(--b);border-radius:16px;padding:20px}
+label{display:block;font-size:13px;color:var(--m);margin:14px 0 5px}label:first-child{margin-top:0}
+input,select,textarea{width:100%;background:#111113;color:var(--t);border:1px solid var(--b);border-radius:10px;padding:11px 12px;font:inherit}
+textarea{min-height:90px;resize:vertical}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{background:#26262d;border:1px solid var(--b);border-radius:20px;padding:5px 10px;font-size:13px}.chip b{cursor:pointer;margin-left:6px;color:var(--m)}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--b);background:#26262d;color:var(--t);padding:10px 14px}
+button.p{background:var(--a);color:#111;border-color:var(--a);font-weight:600;width:100%;margin-top:20px;padding:13px}
+.hp{position:absolute;left:-5000px;height:0;overflow:hidden}.msg{margin-top:14px;padding:12px;border-radius:10px;display:none}.ok{background:#1e3a2a}.er{background:#40201f}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Work with us</h1><p class="s">Tell us about your project. We will contact you on WhatsApp to arrange a short call.</p>
+<form id="f" autocomplete="off">
+<label>Your name *</label><input id="n" required maxlength="80">
+<label>WhatsApp / phone number *</label><input id="p" type="tel" required maxlength="25" placeholder="01xxxxxxxxx">
+<label>What do you need? *</label>
+<select id="k" required><option value="">Choose…</option><option>Wedding</option><option>Commercial / Ad</option><option>Video clip</option><option>YouTube</option><option>Short film</option><option>Long film</option><option>Other</option></select>
+<label>About the project</label><textarea id="d" maxlength="1500" placeholder="Length of the footage, style, references…"></textarea>
+<label>Link to your footage (Drive, WeTransfer…)</label><input id="l" type="url" maxlength="500" placeholder="https://">
+<div class="two"><div><label>Approximate budget</label><input id="b" maxlength="60" placeholder="e.g. 5000 EGP"></div><div><label>Wanted delivery date</label><input id="w" type="date"></div></div>
+<label>Times that suit you for a call (add one or more)</label>
+<div class="two"><input id="sd" type="date"><select id="st"><option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option><option>1:00 PM</option><option>2:00 PM</option><option>3:00 PM</option><option>4:00 PM</option><option>5:00 PM</option><option>6:00 PM</option><option>7:00 PM</option><option>8:00 PM</option></select></div>
+<button type="button" id="add" style="margin-top:8px">+ Add this time</button><div class="chips" id="chips"></div>
+<div class="hp"><label>Leave empty</label><input id="hp" tabindex="-1" autocomplete="off"></div>
+<button class="p" id="go">Send</button><div class="msg" id="m"></div>
+</form></main>
+<script>
+const URL_='https://jhwuvzdzbfitdnaviufi.supabase.co',KEY='sb_publishable_QZkXGShhVBBSZVxyhvjdhg_AKFJpt-9';
+const $=i=>document.getElementById(i);let slots=[];
+const today=new Date().toISOString().slice(0,10);$('sd').min=today;$('w').min=today;
+function draw(){$('chips').innerHTML=slots.map((s,i)=>`<span class="chip">${s}<b data-i="${i}">×</b></span>`).join('')}
+$('chips').onclick=e=>{const i=e.target.dataset.i;if(i!=null){slots.splice(+i,1);draw()}};
+$('add').onclick=()=>{if(!$('sd').value)return;const s=$('sd').value+' '+$('st').value;if(!slots.includes(s)&&slots.length<6)slots.push(s);draw()};
+function say(t,ok){const m=$('m');m.textContent=t;m.className='msg '+(ok?'ok':'er');m.style.display='block'}
+$('f').onsubmit=async e=>{e.preventDefault();
+  if($('sd').value&&!slots.length)$('add').click();
+  $('go').disabled=true;
+  try{
+    const r=await fetch(URL_+'/rest/v1/rpc/lead_submit',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({p_name:$('n').value,p_phone:$('p').value,p_kind:$('k').value,p_details:$('d').value,p_link:$('l').value,p_budget:$('b').value,p_due:$('w').value,p_slots:slots.join(', '),p_hp:$('hp').value})});
+    const j=await r.json();
+    if(j==='ok'){$('f').reset();slots=[];draw();say('Thank you! We received your request and will contact you on WhatsApp soon.',1)}
+    else if(j==='limit')say('You already sent a request recently. We will contact you soon.',0)
+    else say('Please check your name and phone number.',0)
+  }catch(x){say('Could not send. Please check your connection and try again.',0)}
+  $('go').disabled=false};
+</script></body></html>
