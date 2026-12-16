@@ -391,6 +391,8 @@ const ROLE_EN={owner:'Admin',partner:'Partner',editor:'Editor'};
 const roleLbl=k=>{const l=(roles.find(r=>r.key===k)||{}).label||k;return AR.test(l)?(ROLE_EN[k]||k):l};
 const jobOf=t=>t.job_title&&!AR.test(t.job_title)?t.job_title:roleLbl(t.role);
 const dname=t=>t&&AR.test(t.name||'')?roleLbl(t.role):(t||{}).name;
+const LOGOU=p=>{try{const u=p?sb.storage.from('logos').getPublicUrl(p).data.publicUrl:'';return typeof u==='string'?u:''}catch(e){return ''}};
+const clg=(cid,sz)=>{const c=clients.find(x=>x.id===cid);return c&&c.logo?`<img src="${esc(LOGOU(c.logo))}" alt="" style="width:${sz||22}px;height:${sz||22}px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:6px">`:''};
 const cname=id=>(clients.find(c=>c.id===id)||{}).name||'—';
 const ename=id=>dname(team.find(t=>t.id===id))||'—';
 
@@ -438,6 +440,8 @@ async function loadPortal(){
   const {data,error}=await sb.rpc('client_portal');
   if(!error&&data)portal=data;
   try{const l=await sb.rpc('client_load');if(!l.error&&l.data)portal.load=l.data}catch(e){}
+  try{const m=await sb.rpc('client_me');if(!m.error&&m.data)portal.me=m.data}catch(e){}
+  try{const m=await sb.rpc('samples_public');if(!m.error&&Array.isArray(m.data))portal.samples=m.data}catch(e){}
   try{const c=await sb.rpc('client_catalog_prices');if(!c.error&&c.data)portal.cat=c.data}catch(e){}
   try{const m=await sb.rpc('client_msg_list');if(!m.error&&Array.isArray(m.data))portal.msgs=m.data}catch(e){}
   try{const p=await sb.rpc('client_pay_list');if(!p.error&&Array.isArray(p.data))portal.pays=p.data}catch(e){}
@@ -486,6 +490,7 @@ async function loadAll(){
   pitems=pi.data||[];rebuildItems();
   notes=nq.data||[];nreps=nrq.data||[];checks=ckq.data||[];tasks=tkq.data||[];revs=rvq.data||[];appts=apq.data||[];rems=rmq.data||[];reacts=mrq.data||[];amends=amq.data||[];prefs=Object.fromEntries((ppq.data||[]).map(x=>[x.key,x.val]));creqs=crq.data||[];
   try{const cm=await sb.from('client_msgs').select('*').order('id');cmsgs=cm.error?[]:(cm.data||[])}catch(e){cmsgs=[]}
+  try{const sq=perms.orders_manage?await sb.from('samples').select('*').order('sort').order('id'):{data:[]};samples=sq.error?[]:(sq.data||[]);const aq=perms.orders_manage?await sb.from('client_assets').select('*').order('id'):{data:[]};cassets=aq.error?[]:(aq.data||[])}catch(e){samples=[];cassets=[]}
   try{const lq=perms.orders_manage?await sb.from('leads').select('*').order('id',{ascending:false}):{data:[]};leads=lq.error?[]:(lq.data||[])}catch(e){leads=[]}
   try{const cp=await sb.from('client_payments').select('*').order('id',{ascending:false});cpays=cp.error?[]:(cp.data||[])}catch(e){cpays=[]}
   try{const pq=await sb.from('presence').select('*');pres=pq.error?[]:(pq.data||[])}catch(e){pres=[]}
@@ -499,7 +504,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.35.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.36.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -559,7 +564,7 @@ async function login(u,p){
   try{localStorage.setItem('login_day',today())}catch(e){}
   const bad=await boot();
   if(bad)return 'This account is not active on the team';
-  if(!isClient())try{splashRun()}catch(e){}
+  try{splashRun()}catch(e){}
   try{if(dailyRule(me)&&new Date().getDay()!==5&&!events.some(e=>e.user_id===me.id&&e.kind==='in'&&new Date(e.at).toLocaleDateString('en-CA')===today()))await punch('in')}catch(e){}
   return null;
 }
@@ -1249,7 +1254,7 @@ function ordersView(){
     const sh=shotTxt(info);
     const chips=(p&&p.hold_reason||!p&&o.hold_reason?' <span class="chip" style="background:#D2652A">On hold</span>':'')+(o.priority&&act?' <span class="chip" style="background:#ef5b5b">Priority</span>':'')+((p?p.amends_n:o.amends_n)?` <span class="chip" style="background:#D2652A">Amends ×${p?p.amends_n:o.amends_n}</span>`:'')+(o.status==='delivered'&&!o.billed&&perms.finance?' <span class="chip" style="background:#7FAB3D">To bill</span>':'')+(perms.finance&&!p?' <span class="mu" style="font-size:12px">'+money(price(o))+'</span>':'');
     if(compact)return `<span class="row" style="gap:6px">${pa}${pr}</span>`;
-    return `<div class="uc${o.priority&&act?' pr':''}"><div class="uck">${chk('orders',o.id)}</div><span class="avs">${e?av(e,34):''}</span><div class="ucm"><div class="uct"><b>${esc(label)}</b>${chips}</div><div class="ucn"><button class="lnk" data-a="openOrder" data-id="${o.id}">${wd?wd+' ':''}${esc(ctitle(o))} · ${esc(cname(o.client_id))}</button>${wd||!mgr?'':` <input type="date" class="wdin" data-wd="${o.id}" title="Set the wedding date">`}</div><div class="mu ucs">${esc(ename(eid))}${fin?' · '+esc(fin):''}${dl?' · '+dl:''}${mgr&&act?` <input type="date" class="wdin" data-dl="${o.id}" value="${o.deadline||''}" title="${o.deadline?'Our deadline (tap to change)':'Set our deadline for the editors'}">`:''}${sh?' · '+esc(sh):''}${revTxt(p?'part':'order',p?p.id:o.id)?' · '+revTxt(p?'part':'order',p?p.id:o.id):''}</div>${act?stageBar(stg):''}</div><div class="uca">${pa}${pr}${del}</div></div>`;
+    return `<div class="uc${o.priority&&act?' pr':''}"><div class="uck">${chk('orders',o.id)}</div><span class="avs">${e?av(e,34):''}</span><div class="ucm"><div class="uct"><b>${clg(o.client_id,18)}${esc(label)}</b>${chips}</div><div class="ucn"><button class="lnk" data-a="openOrder" data-id="${o.id}">${wd?wd+' ':''}${esc(ctitle(o))} · ${esc(cname(o.client_id))}</button>${wd||!mgr?'':` <input type="date" class="wdin" data-wd="${o.id}" title="Set the wedding date">`}</div><div class="mu ucs">${esc(ename(eid))}${fin?' · '+esc(fin):''}${dl?' · '+dl:''}${mgr&&act?` <input type="date" class="wdin" data-dl="${o.id}" value="${o.deadline||''}" title="${o.deadline?'Our deadline (tap to change)':'Set our deadline for the editors'}">`:''}${sh?' · '+esc(sh):''}${revTxt(p?'part':'order',p?p.id:o.id)?' · '+revTxt(p?'part':'order',p?p.id:o.id):''}</div>${act?stageBar(stg):''}</div><div class="uca">${pa}${pr}${del}</div></div>`;
   };
   const units=[];
   list.forEach(o=>{const ps=psOf(o);if(o.status==='active'&&ps.length)ps.forEach(p=>units.push({o,p,g:p.done?7:p.stage}));else units.push({o,p:null,g:o.status==='active'?o.stage:'x'})});
@@ -1269,7 +1274,7 @@ function ordersView(){
     return `<span class="chip" style="background:#3F8EB5">${ps.length} parts · ${dn} done${rv?' · '+rv+' in review':''}</span>`};
   const openC=c=>cxs[c.cid]!=null?cxs[c.cid]:(cl.length<=3||c.late+c.pr>0);
   let rows=cl.map(c=>{const open=openC(c),nO=c.os.filter(x=>x.o.status==='active').length;
-    const head=`<button class="cxh" data-a="cxTog" data-id="${c.cid}"><span>${open?'▾':'▸'}</span><b>${esc(cname(c.cid))}</b><span class="mu">${nO?nO+' open':c.os.length+' orders'}</span>${c.pr?`<span class="chip" style="background:#ef5b5b">🔥 ${c.pr}</span>`:''}${c.late?`<span class="chip" style="background:#D2652A">⏰ ${c.late} late</span>`:''}${c.rv?`<span class="chip" style="background:#5B2BD1">${c.rv} in review</span>`:''}</button>`;
+    const head=`<button class="cxh" data-a="cxTog" data-id="${c.cid}"><span>${open?'▾':'▸'}</span><b>${clg(c.cid,22)}${esc(cname(c.cid))}</b><span class="mu">${nO?nO+' open':c.os.length+' orders'}</span>${c.pr?`<span class="chip" style="background:#ef5b5b">🔥 ${c.pr}</span>`:''}${c.late?`<span class="chip" style="background:#D2652A">⏰ ${c.late} late</span>`:''}${c.rv?`<span class="chip" style="background:#5B2BD1">${c.rv} in review</span>`:''}</button>`;
     if(!open)return `<div class="cxb">${head}</div>`;
     const body=c.os.map(x=>{const o=x.o,info=dueInfo(o,null),act=o.status==='active',late=act&&isLate(o),wd=wdOf(o),many=x.us.length>1||x.us.some(u=>u.p);
       const ox=oxs[o.id]!=null?oxs[o.id]:false;
@@ -1301,8 +1306,8 @@ function clientsView(){
   const C={name:(a,b)=>cmpS(a.name,b.name),open:(a,b)=>op(b).length-op(a).length,done:(a,b)=>dl(b).length-dl(a).length,late:(a,b)=>lateN(b)-lateN(a),rev_hi:(a,b)=>rev(b)-rev(a),rev_lo:(a,b)=>rev(a)-rev(b)};
   const list=[...clients].sort(C[SORT.clients]||C.name);
   const so=[['name','Name A-Z'],['open','Most open orders'],['done','Most delivered'],['late','Most late']].concat(perms.finance?[['rev_hi','Highest revenue'],['rev_lo','Lowest revenue']]:[]);
-  return cmsgCard()+cpayCard()+`<div class="card"><h3>New client</h3><div class="row"><input id="cn" placeholder="Client name"><button class="btn pri" data-a="addClient">Add client</button>${perms.finance?'<button class="btn" data-a="fillQuotes">Fill missing client prices</button>':''}</div><div class="mu" style="font-size:12px;margin-top:8px">Client portal: give a client a login and they see only their own orders, progress, price and the notes you write for them.</div></div>
-  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Clients · ${list.length}</h3>${sortSel('clients',so)}</div><table><tr><th>Client</th><th>Open orders</th><th>Late</th><th>Delivered</th>${perms.orders_manage?'<th>Client portal</th>':''}${perms.finance?'<th>Delivered value</th><th>Price list</th>':''}</tr>${list.map(c=>`<tr><td>${perms.orders_manage?`<input data-cn="${c.id}" value="${esc(c.name)}" style="min-width:160px">`:esc(c.name)}</td><td>${op(c).length}</td><td class="${lateN(c)?'late':''}">${lateN(c)||'—'}</td><td>${dl(c).length}</td>${perms.orders_manage?`<td>${plog.filter(x=>x.client_id===c.id).map(x=>`<span class="mu">${esc(x.username)}</span>`).join(', ')||`<button class="btn sm" data-a="portalAdd" data-id="${c.id}">Create login</button>`}</td>`:''}${perms.finance?`<td>${money(rev(c))}</td><td><select data-tier="${c.id}">${TIERS().map(t=>`<option value="${t.key}"${(c.price_tier||'standard')===t.key?' selected':''}>${esc(t.name)}</option>`).join('')}</select></td>`:''}</tr>`).join('')}</table></div>`;
+  return cmsgCard()+cpayCard()+clientProfiles()+`<div class="card"><h3>New client</h3><div class="row"><input id="cn" placeholder="Client name"><button class="btn pri" data-a="addClient">Add client</button>${perms.finance?'<button class="btn" data-a="fillQuotes">Fill missing client prices</button>':''}</div><div class="mu" style="font-size:12px;margin-top:8px">Client portal: give a client a login and they see only their own orders, progress, price and the notes you write for them.</div></div>
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Clients · ${list.length}</h3>${sortSel('clients',so)}</div><table><tr><th>Client</th><th>Open orders</th><th>Late</th><th>Delivered</th>${perms.orders_manage?'<th>Client portal</th>':''}${perms.finance?'<th>Delivered value</th><th>Price list</th>':''}</tr>${list.map(c=>`<tr><td>${perms.orders_manage?`<span style="display:flex;align-items:center;gap:6px">${clg(c.id,26)}<input data-cn="${c.id}" value="${esc(c.name)}" style="min-width:160px"><span class="chip" style="background:#3a8fd0">Client</span></span>`:esc(c.name)}</td><td>${op(c).length}</td><td class="${lateN(c)?'late':''}">${lateN(c)||'—'}</td><td>${dl(c).length}</td>${perms.orders_manage?`<td>${plog.filter(x=>x.client_id===c.id).map(x=>`<span class="mu">${esc(x.username)}</span>`).join(', ')||`<button class="btn sm" data-a="portalAdd" data-id="${c.id}">Create login</button>`}</td>`:''}${perms.finance?`<td>${money(rev(c))}</td><td><select data-tier="${c.id}">${TIERS().map(t=>`<option value="${t.key}"${(c.price_tier||'standard')===t.key?' selected':''}>${esc(t.name)}</option>`).join('')}</select></td>`:''}</tr>`).join('')}</table></div>`;
 }
 function teamView(){
   const missing=DEFAULT_TEAM.filter(d=>!team.some(t=>t.username===d[1]));
@@ -1496,7 +1501,7 @@ function inboxHtml(){
   if(!inbox.length)return '';
   return `<div style="position:sticky;top:0;z-index:20;margin-bottom:14px">`+inbox.map(n=>`<div class="banner" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;box-shadow:0 6px 20px rgba(0,0,0,.35)"><span>🔔 <b>${esc(n.t)}</b> · ${esc(n.b)}</span><span class="row"><button class="btn sm" data-a="inboxOpen" data-i="${n.id}">Open</button><button class="btn sm" data-a="inboxDismiss" data-i="${n.id}">✕</button></span></div>`).join('')+(inbox.length>1?`<div style="text-align:right"><button class="btn sm" data-a="inboxClear">Dismiss all</button></div>`:'')+`</div>`;
 }
-const TITLES={today:'Today',orders:'Orders',clients:'Clients',leads:'Leads',team:'Team',finance:'Finance',devices:'Devices',import:'Import',messages:'Messages',reports:'Reports',performance:'Performance',payroll:'Payroll',prices:'Price lists',tasks:'Tasks',sched:'My schedule',reminders:'Reminders',assistant:'Assistant',profile:'My profile',secretary:'Secretary',skills:'Skills'};
+const TITLES={today:'Today',orders:'Orders',clients:'Clients',leads:'Leads',samples:'Samples',team:'Team',finance:'Finance',devices:'Devices',import:'Import',messages:'Messages',reports:'Reports',performance:'Performance',payroll:'Payroll',prices:'Price lists',tasks:'Tasks',sched:'My schedule',reminders:'Reminders',assistant:'Assistant',profile:'My profile',secretary:'Secretary',skills:'Skills'};
 function render(){
   if(document.getElementById('splash')){SPL_PEND=true;return}
   const app=$('#app');
@@ -1507,7 +1512,7 @@ function render(){
   if(isClient()){cqSave();app.innerHTML=portalHtml();return}
   const tabs=['today','orders','tasks','sched','reminders','assistant','messages','profile'];
   if(me.role==='owner'||perms.orders_manage)tabs.splice(1,0,'secretary');
-  if(perms.orders_manage)tabs.push('clients','leads');
+  if(perms.orders_manage)tabs.push('clients','leads','samples');
   if(perms.team)tabs.push('team');
   if(perms.attendance_all)tabs.push('reports');
   if(perms.team)tabs.push('performance');
@@ -1521,7 +1526,7 @@ function render(){
   if(tab==='messages')localStorage.setItem('msg_seen',String(Math.max(0,...msgs.map(m=>m.id))));
   const nUnread=unread();document.title=(nUnread?'('+nUnread+') ':'')+'Storya';
   setBadge(nUnread+reqs.filter(forMe).length+(perms.orders_manage?orders.filter(o=>o.status==='active'&&o.in_review).length:0));
-  const v={today:todayView,orders:ordersView,clients:clientsView,leads:leadsView,team:teamView,finance:financeView,devices:devicesView,import:importView,messages:messagesView,reports:reportsView,performance:performanceView,payroll:payrollView,prices:pricesView,tasks:tasksView,sched:schedView,reminders:remView,assistant:assistantView,profile:profileView,secretary:secView,skills:skillsView}[tab]();
+  const v={today:todayView,orders:ordersView,clients:clientsView,leads:leadsView,samples:samplesView,team:teamView,finance:financeView,devices:devicesView,import:importView,messages:messagesView,reports:reportsView,performance:performanceView,payroll:payrollView,prices:pricesView,tasks:tasksView,sched:schedView,reminders:remView,assistant:assistantView,profile:profileView,secretary:secView,skills:skillsView}[tab]();
   let modal='';
   if(shown){
     const L=shown.list||[shown];
@@ -2108,7 +2113,7 @@ function assistantView(){
 }
 
 // ---------- v0.23: admin edits early leave, client requests, monthly target box ----------
-let leads=[],creqs=[],cmsgs=[],cpays=[],cq=null,le=null,cmDraft={};
+let samples=[],cassets=[],leads=[],creqs=[],cmsgs=[],cpays=[],cq=null,le=null,cmDraft={};
 const nOr=(a,b)=>a==null||a===''?b:a;
 // ----- early leave: only the admin can correct it -----
 function leaveEditCard(){
@@ -2148,10 +2153,41 @@ function leadsView(){
   const row=l=>`<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><b>${esc(l.name)}</b> <span class="mu">· ${esc(l.kind||'—')} · ${new Date(l.created_at).toLocaleDateString()}</span><div class="mu" style="margin-top:2px">${esc(l.phone)}</div></div>
     <div class="row" style="gap:6px"><a class="btn sm" target="_blank" rel="noopener" href="${esc(wa(l))}">WhatsApp</a><select data-lst="${l.id}">${LST.map(x=>`<option value="${x[0]}"${l.status===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div></div>
     ${l.details?`<p style="margin:10px 0 4px;white-space:pre-wrap">${esc(l.details)}</p>`:''}
-    <div class="mu" style="font-size:13px;line-height:1.7">${l.link?`Footage: <a href="${esc(/^https?:\/\//i.test(l.link)?l.link:'about:blank')}" target="_blank" rel="noopener">${esc(l.link)}</a><br>`:''}${l.budget?`Budget: ${esc(l.budget)}<br>`:''}${l.due_wish?`Wanted by: ${esc(l.due_wish)}<br>`:''}${l.slots?`Call times: ${esc(l.slots)}`:''}</div>
+    <div class="mu" style="font-size:13px;line-height:1.7">${l.link?`Footage: ${/^https?:\/\//i.test(l.link)?`<a href="${esc(l.link)}" target="_blank" rel="noopener">${esc(l.link)}</a>`:esc(l.link)}<br>`:''}${l.budget?`Budget: ${esc(l.budget)}<br>`:''}${l.due_wish?`Wanted by: ${esc(l.due_wish)}<br>`:''}${l.slots?`Call times: ${esc(l.slots)}`:''}</div>
     <div class="row" style="margin-top:10px;gap:6px"><input data-lnote="${l.id}" value="${esc(l.note||'')}" placeholder="Private note (meeting result...)" style="flex:1">${l.client_id?'<span class="mu">Client created ✓</span>':`<button class="btn pri sm" data-a="leadConv" data-id="${l.id}">Convert to client</button>`}<button class="btn sm" data-a="leadDel" data-id="${l.id}">Delete</button></div></div>`;
   return `<div class="card"><h3 style="margin:0 0 6px">Leads</h3><div class="mu" style="font-size:12px;margin-bottom:10px">People who filled the public "Work with us" page. After the meeting, press Convert to client: it creates the client and a portal login to send them.</div>
    <div class="row" style="gap:6px;flex-wrap:wrap">${LST.map(x=>`<button class="btn sm${f===x[0]?' pri':''}" data-a="leadF" data-id="${x[0]}">${x[1]} · ${n(x[0])}</button>`).join('')}</div></div>`+(list.map(row).join('')||'<div class="card mu">Nothing here.</div>');
+}
+function samplesView(){
+  const KS=['Wedding','Commercial','Video clip','YouTube','Short film','Long film','Other'];
+  return `<div class="card"><h3 style="margin:0 0 6px">Samples of our work</h3><div class="mu" style="font-size:12px;margin-bottom:10px">Links to finished work (YouTube, Vimeo, Drive...). Clients see them in their "Our work" tab and on the public page.</div>
+  <div class="row" style="gap:6px;flex-wrap:wrap"><input id="smt" placeholder="Title" style="flex:1;min-width:150px"><select id="smk">${KS.map(k=>`<option>${k}</option>`).join('')}</select><input id="smu" placeholder="https://" style="flex:2;min-width:200px"><button class="btn pri" data-a="smAdd">Add</button></div></div>`+
+  (samples.length?`<div class="card"><table><tr><th>Title</th><th>Type</th><th>Link</th><th></th></tr>${samples.map(x=>`<tr><td>${esc(x.title)}</td><td class="mu">${esc(x.kind||'')}</td><td><a href="${esc(/^https?:\/\//i.test(x.url)?x.url:'about:blank')}" target="_blank" rel="noopener">open</a></td><td><button class="btn sm" data-a="smDel" data-id="${x.id}">Delete</button></td></tr>`).join('')}</table></div>`:'<div class="card mu">No samples yet.</div>');
+}
+function clientProfiles(){
+  if(!perms.orders_manage||!clients.length)return '';
+  const KL={logo:'Logo',colors:'Colors',reference:'Reference',other:'Other'};
+  const one=c=>{const as=cassets.filter(a=>a.client_id===c.id);
+    return `<details style="border-top:1px solid var(--line);padding:8px 0"><summary style="cursor:pointer">${clg(c.id,24)}<b>${esc(c.name)}</b> ${c.nda_path?'<span class="chip" style="background:#7FAB3D">NDA ✓</span>':'<span class="chip" style="background:#555">No NDA</span>'} <span class="mu">· ${as.length} asset${as.length===1?'':'s'}</span></summary>
+    <div style="padding:10px 0 4px">
+     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="mu">Logo</span>${c.logo?clg(c.id,40):'<span class="mu">none</span>'}<label class="btn sm" style="cursor:pointer">Upload logo<input type="file" accept="image/*" onchange="A.cLogoUp(this,${c.id})" style="display:none"></label></div>
+     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><span class="mu">Confidentiality agreement (signed PDF)</span>${c.nda_path?`<span>${c.nda_at?fdate(c.nda_at):''}</span><button class="btn sm" data-a="ndaView" data-id="${c.id}">View</button>`:''}<label class="btn sm" style="cursor:pointer">${c.nda_path?'Replace':'Upload'} PDF<input type="file" accept="application/pdf,image/*" onchange="A.ndaUp(this,${c.id})" style="display:none"></label></div>
+     <div style="margin-top:10px"><div class="mu" style="font-size:12px">Assets the client shared</div>${as.map(a=>`<div class="row" style="gap:8px;margin-top:4px"><span class="chip">${KL[a.kind]||'Other'}</span><a href="${esc(/^https?:\/\//i.test(a.url)?a.url:'about:blank')}" target="_blank" rel="noopener">${esc(a.label||a.url)}</a><button class="btn sm" data-a="caDel" data-id="${a.id}">✕</button></div>`).join('')||'<div class="mu" style="font-size:13px">Nothing yet.</div>'}</div></div></details>`};
+  return `<div class="card"><h3 style="margin:0 0 6px">Client profiles</h3><div class="mu" style="font-size:12px;margin-bottom:6px">Logo, agreement and brand links for each client.</div>${[...clients].sort((a,b)=>cmpS(a.name,b.name)).map(one).join('')}</div>`;
+}
+const KLBL={logo:'Logo',colors:'Colors',reference:'Reference',other:'Other'};
+let asKind='logo';
+function ptMe(){
+  const m=portal.me||{},as=m.assets||[];
+  return `<div class="pt-box info"><b>🏷 Your logo</b><div class="row" style="gap:12px;margin-top:10px;align-items:center">${m.logo?`<img src="${esc(LOGOU(m.logo))}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover">`:'<span class="mu">No logo yet</span>'}<label class="btn sm" style="cursor:pointer">${m.logo?'Change logo':'Upload logo'}<input type="file" accept="image/*" onchange="A.myLogo(this)" style="display:none"></label></div></div>
+  <div class="pt-box info" style="margin-top:12px"><b>🎨 Your brand and references</b><div class="mu" style="font-size:13px;margin:4px 0 10px">Add links to your logo files, brand colors, and any video you want us to match.</div>
+   <div class="row" style="gap:6px;flex-wrap:wrap"><select id="asK" onchange="asKind=this.value"><option value="logo"${asKind==='logo'?' selected':''}>Logo files</option><option value="colors"${asKind==='colors'?' selected':''}>Brand colors</option><option value="reference"${asKind==='reference'?' selected':''}>Reference video</option><option value="other"${asKind==='other'?' selected':''}>Other</option></select><input id="asL" placeholder="Name (optional)" style="flex:1;min-width:120px"><input id="asU" placeholder="https://" style="flex:2;min-width:180px"><button class="btn pri" data-a="asAdd">Add</button></div>
+   ${as.map(a=>`<div class="row" style="gap:8px;margin-top:8px"><span class="chip">${KLBL[a.kind]||'Other'}</span><a href="${esc(/^https?:\/\//i.test(a.url)?a.url:'about:blank')}" target="_blank" rel="noopener">${esc(a.label||a.url)}</a><button class="btn sm" data-a="asDel" data-id="${a.id}">✕</button></div>`).join('')}</div>
+  <div class="pt-box info" style="margin-top:12px"><b>🔒 Confidentiality agreement</b><div class="row" style="gap:10px;margin-top:8px;align-items:center">${m.nda?`<span class="pt-ok">✓ Signed${m.nda.at?' · '+fdate(m.nda.at):''}</span><button class="btn sm" data-a="myNda">View</button>`:'<span class="mu">Not signed yet. We will share it with you.</span>'}</div></div>`;
+}
+function ptWork(){
+  const L=portal.samples||[];
+  return `<div class="pt-box info"><b>🎬 A few of our recent works</b><div class="mu" style="font-size:13px;margin:4px 0 10px">Tap to watch.</div>${L.map(x=>`<a href="${esc(/^https?:\/\//i.test(x.url)?x.url:'about:blank')}" target="_blank" rel="noopener" class="pt-d" style="text-decoration:none;color:inherit"><div style="flex:1"><b>${esc(x.title)}</b><div class="mu" style="font-size:12px">${esc(x.kind||'')}</div></div><span>▶</span></a>`).join('')||'<div class="mu">Samples will appear here soon.</div>'}</div>`;
 }
 function cmsgCard(){
   if(!me||me.role!=='owner')return '';
@@ -2295,6 +2331,8 @@ function ptReq(){
     ${cqHasPk()?cqTabs():''}
     ${cq.mode==='pk'&&cqHasPk()?cqPkgCards().replace(/<div style="margin-top:12px"><div style="font-weight:700">[^<]*<\/div>/,'<div>'):cqOwn()}
     ${speedBox()}
+    <div class="lbl" style="margin-top:14px">How will you send the footage?</div>
+    <div class="row"><select onchange="cq.foot=this.value;render()" style="flex:1;min-width:200px">${[['','Choose…'],['hdd','Hard drive'],['flash','Flash drive'],['link','Drive / WeTransfer link'],['other','Other (we will arrange it together)']].map(x=>`<option value="${x[0]}"${(cq.foot||'')===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select>${cq.foot==='link'?`<input placeholder="https://" value="${esc(cq.footLink||'')}" oninput="cq.footLink=this.value" style="flex:2;min-width:200px">`:''}</div>
     <div class="lbl" style="margin-top:14px">Notes</div><textarea id="cqd" placeholder="Anything else we should know: songs, style, deadline, links, or something not in the list…" style="width:100%;min-height:90px">${esc(cq.details)}</textarea>
     ${hist?`<div style="margin-top:14px"><div class="lbl">Your recent requests</div>${hist}</div>`:''}</div>
    <div class="pn-side">${cqSummary()}</div></div>
@@ -3189,7 +3227,7 @@ function portalOrder(o){
   const fin=rows.filter(p=>p.done||done).length,chk=rows.filter(p=>p.checked).length;
   const stat=`<div class="pt-stats">${days&&!done?`<div><b>${days}</b><small>day${days>1?'s':''} of work</small></div>`:''}<div><b>${fin}/${rows.length}</b><small>deliverables finished</small></div><div><b>${chk}</b><small>quality checked</small></div>${!done&&dl!==null&&dl>=0?`<div><b>${dl}</b><small>day${dl===1?'':'s'} left</small></div>`:''}</div>`;
   const pts=(o.points||[]);
-  const ptx=pts.length?`<div class="pt-box info"><b>📝 Points from our editor</b>${pts.map((n,i)=>`<div class="pt-pt${n.resolved?' res':''}"><div><span class="mu">#${i+1} · ${agoT(n.at)}${n.files?' · 📎 '+n.files+' attachment'+(n.files>1?'s':''):''}${n.resolved?' · ✓ resolved':''}</span></div><div>${esc(n.body)}</div>${(n.replies||[]).map(r=>`<div class="pt-rp${r.client?' me':''}"><span class="mu">${r.client?'You':esc(r.by||'Team')} · ${agoT(r.at)}</span><div>${esc(r.body)}</div></div>`).join('')}${n.resolved?'':`<div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="cr${n.id}" placeholder="Reply to this point" style="flex:1;min-width:0"><button class="btn sm" data-a="crSend" data-id="${n.id}">Send</button></div>`}</div>`).join('')}</div>`:'';
+  const ptx=pts.length?`<div class="pt-box info"><b>📝 Points from our team</b>${pts.map((n,i)=>`<div class="pt-pt${n.resolved?' res':''}"><div><span class="mu">#${i+1} · ${agoT(n.at)}${n.files?' · 📎 '+n.files+' attachment'+(n.files>1?'s':''):''}${n.resolved?' · ✓ resolved':''}</span></div><div>${esc(n.body)}</div>${(n.replies||[]).map(r=>`<div class="pt-rp${r.client?' me':''}"><span class="mu">${r.client?'You':esc(r.by||'Team')} · ${agoT(r.at)}</span><div>${esc(r.body)}</div></div>`).join('')}${n.resolved?'':`<div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="cr${n.id}" placeholder="Reply to this point" style="flex:1;min-width:0"><button class="btn sm" data-a="crSend" data-id="${n.id}">Send</button></div>`}</div>`).join('')}</div>`:'';
   const tl=act.length?`<details class="pt-tl"><summary>Activity · ${act.length}</summary>${act.slice(0,8).map(a=>`<div><i></i><span>${esc(CL[Math.min(7,a.stage||0)])}</span><small class="mu">${fdt(a.at)}</small></div>`).join('')}</details>`:'';
   const title=[o.wedding_date?dmy(o.wedding_date):'',o.title].filter(Boolean).join(' ');
   const amb=(()=>{
@@ -3219,13 +3257,13 @@ function portalHtml(){
    <div class="pt-box need"><b>Want something changed?</b><div class="mu" style="font-size:13px;margin-top:4px">Once an order is delivered you will see a "Need a change?" box on its card. Write your comments there and the team starts right away.</div></div></div>`;
   const un=(portal.msgs||[]).filter(m=>!m.mine).length;
   const stat=`<div class="pt-stats"><div><big>${act.length}</big><small>in progress</small></div><div><big>${dn.length}</big><small>delivered</small></div><div><big>${nxt?fdate(nxt):'—'}</big><small>next delivery</small></div></div>`;
-  const tabs=`<div class="ptabs">${[['orders','📋 My orders',act.length],['new','➕ New order',0],['msgs','💬 Messages',0],['pay','💵 Payments',0]].map(x=>`<button class="ptb${ptab===x[0]?' on':''}" data-a="ptTab" data-t="${x[0]}">${x[1]}${x[2]?` <span class="ptn">${x[2]}</span>`:''}</button>`).join('')}</div>`;
-  const ordersTab=`<div class="pt-grid2"><div>${stat}${portalOfficeHtml()}
+  const tabs=`<div class="ptabs">${[['orders','📋 My orders',act.length],['new','➕ New order',0],['msgs','💬 Messages',0],['pay','💵 Payments',0],['work','🎬 Our work',0],['me','👤 My profile',0]].map(x=>`<button class="ptb${ptab===x[0]?' on':''}" data-a="ptTab" data-t="${x[0]}">${x[1]}${x[2]?` <span class="ptn">${x[2]}</span>`:''}</button>`).join('')}</div>`;
+  const ordersTab=`<div class="pt-grid2"><div>${stat}
    <h3 class="pt-h">In progress · ${act.length}</h3>${act.map(portalOrder).join('')||'<div class="mu">Nothing in progress right now.</div>'}
    ${dn.length?`<h3 class="pt-h" style="cursor:pointer" data-a="ptDone">Delivered · ${dn.length} <span class="mu" style="font-size:13px">${ptdone?'▾ hide':'▸ show'}</span></h3>${ptdone?dn.map(portalOrder).join(''):''}`:''}</div>${right}</div>`;
-  const body=ptab==='new'?(ptReq()||'<div class="mu">Loading…</div>'):ptab==='msgs'?ptMsgs():ptab==='pay'?ptPay(os):ordersTab;
+  const body=ptab==='new'?(ptReq()||'<div class="mu">Loading…</div>'):ptab==='msgs'?ptMsgs():ptab==='pay'?ptPay(os):ptab==='work'?ptWork():ptab==='me'?ptMe():ordersTab;
   return `<div class="pt wide"><div class="pt-head"><div class="brand" style="padding:0"><img src="${LOGO}" alt="">Storya</div><button class="btn sm" data-a="logout">Sign out</button></div>
-   <div class="pt-hello"><h1>${hi}, ${esc(portal.name)}</h1><div class="mu">${act.length?`We are working on ${act.length} order${act.length>1?'s':''} for you right now.`:'Here is where every one of your orders stands.'}</div></div>${tabs}<div class="pt-body">${body}</div></div>`;
+   <div class="pt-hello"><h1>${portal.me&&portal.me.logo?`<img src="${esc(LOGOU(portal.me.logo))}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;vertical-align:middle;margin-right:10px">`:''}${hi}, ${esc(portal.name)}</h1><div class="mu">${act.length?`We are working on ${act.length} order${act.length>1?'s':''} for you right now.`:'Here is where every one of your orders stands.'}</div></div>${tabs}<div class="pt-body">${body}</div></div>`;
 }
 
 
@@ -3670,7 +3708,7 @@ const A={
       if(up.error)return toast('Could not upload the screenshot: '+up.error.message);
       proof=up.data.path;
     }
-    const info=[(cq.cat&&cq.cat!=='wedding')?'🗂 Category: '+((CATS.find(c=>c.k===cq.cat)||{}).t||cq.cat):'',qt.pk?'📦 Package: '+qt.pk.name:'',Object.keys(cPrices()).length?`💰 The client saw a total of ${egp(qt.total)}${qt.fee?` (includes rush +${qt.pct}%)`:''}${qt.unpriced?' (some items not priced)':''}`:'',dep>0?`💵 Deposit sent: ${egp(dep)} (screenshot attached, confirm it first)`:''].filter(Boolean).join('\n');
+    const info=[(cq.cat&&cq.cat!=='wedding')?'🗂 Category: '+((CATS.find(c=>c.k===cq.cat)||{}).t||cq.cat):'',qt.pk?'📦 Package: '+qt.pk.name:'',Object.keys(cPrices()).length?`💰 The client saw a total of ${egp(qt.total)}${qt.fee?` (includes rush +${qt.pct}%)`:''}${qt.unpriced?' (some items not priced)':''}`:'',({hdd:'💽 Footage: on a hard drive',flash:'💾 Footage: on a flash drive',link:'🔗 Footage link: '+(cq.footLink||'(not added)'),other:'📦 Footage: other, to be arranged'})[cq.foot]||'',dep>0?`💵 Deposit sent: ${egp(dep)} (screenshot attached, confirm it first)`:''].filter(Boolean).join('\n');
     const {error}=await sb.rpc('client_request_send',{p_title:cq.title.trim(),p_wedding:cq.wedding||null,p_items:items,p_details:[info,(cq.details||'').trim()].filter(Boolean).join('\n'),p_order:cq.order||null,p_speed:cq.speed||'normal',p_from:(estFor(items)[cq.speed||'normal']||{}).from||null,p_to:(estFor(items)[cq.speed||'normal']||{}).to||null});
     if(error)return toast('Could not send: '+error.message);
     if(dep>0){const pe=await sb.rpc('client_pay_add',{p_amount:dep,p_proof:proof,p_note:cq.title.trim()});if(pe.error)toast('Request sent, but the deposit was not saved: '+pe.error.message)}
@@ -4066,6 +4104,22 @@ const A={
     if(error)return toast('Not allowed: '+error.message);await reload();
   },
   async fcDel(t){if(!confirm('Remove this cost?'))return;await sb.from('fixed_costs').delete().eq('id',+t.dataset.id);await reload()},
+  async smAdd(){const t=($('#smt').value||'').trim(),u=($('#smu').value||'').trim();if(!t||!/^https?:\/\//i.test(u))return toast('Add a title and a full link (https://...)');const {error}=await sb.from('samples').insert({title:t,kind:$('#smk').value,url:u});if(error)return toast('Not allowed: '+error.message+'. Did you run SQL 024?');await reload()},
+  async smDel(t){const {error}=await sb.from('samples').delete().eq('id',+t.dataset.id);if(error)return toast(error.message);await reload()},
+  async caDel(t){const {error}=await sb.from('client_assets').delete().eq('id',+t.dataset.id);if(error)return toast(error.message);await reload()},
+  async cLogoUp(el,cid){try{const f=el.files&&el.files[0];if(!f)return;if(f.size>3*1024*1024)return toast('Logo is over 3 MB');
+    const up=await sb.storage.from('logos').upload(`c${cid}/${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`,f);if(up.error)return toast('Upload failed: '+up.error.message);
+    const {error}=await sb.from('clients').update({logo:up.data.path}).eq('id',cid);if(error)return toast(error.message);await reload()}catch(e){toast(e.message)}},
+  async ndaUp(el,cid){try{const f=el.files&&el.files[0];if(!f)return;if(f.size>10*1024*1024)return toast('File is over 10 MB');
+    const up=await sb.storage.from('ndas').upload(`c${cid}/${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`,f);if(up.error)return toast('Upload failed: '+up.error.message+'. Did you run SQL 024?');
+    const {error}=await sb.from('clients').update({nda_path:up.data.path,nda_at:today()}).eq('id',cid);if(error)return toast(error.message);toast('Saved ✓');await reload()}catch(e){toast(e.message)}},
+  async ndaView(t){const c=clients.find(x=>x.id==t.dataset.id);if(!c||!c.nda_path)return;const {data,error}=await sb.storage.from('ndas').createSignedUrl(c.nda_path,300);if(error)return toast(error.message);window.open(data.signedUrl,'_blank')},
+  async myNda(){const p=portal.me&&portal.me.nda&&portal.me.nda.path;if(!p)return;const {data,error}=await sb.storage.from('ndas').createSignedUrl(p,300);if(error)return toast('Could not open it');window.open(data.signedUrl,'_blank')},
+  async myLogo(el){try{const f=el.files&&el.files[0];if(!f)return;if(f.size>3*1024*1024)return toast('Logo is over 3 MB');
+    const up=await sb.storage.from('logos').upload(`${me.id}/${Date.now()}-${f.name.replace(/[^\w.\-]/g,'_')}`,f);if(up.error)return toast('Upload failed: '+up.error.message);
+    const {error}=await sb.rpc('client_logo_set',{p_path:up.data.path});if(error)return toast(error.message);await loadPortal();render();toast('Logo saved ✓')}catch(e){toast(e.message)}},
+  async asAdd(){const u=($('#asU').value||'').trim();if(!/^https?:\/\//i.test(u))return toast('Add a full link (https://...)');const {error}=await sb.rpc('client_asset_add',{p_kind:asKind,p_label:($('#asL').value||'').trim(),p_url:u});if(error)return toast(error.message);await loadPortal();render()},
+  async asDel(t){const {error}=await sb.rpc('client_asset_del',{p_id:+t.dataset.id});if(error)return toast(error.message);await loadPortal();render()},
   leadF(t){window.leadF=t.dataset.id;render()},
   async leadDel(t){if(!confirm('Delete this lead?'))return;const {error}=await sb.from('leads').delete().eq('id',+t.dataset.id);if(error)return toast('Not allowed: '+error.message);await reload()},
   async leadConv(t){
