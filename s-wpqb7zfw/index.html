@@ -346,6 +346,15 @@ tr.xp>td{padding-top:0;padding-bottom:0;border-top:0}
 .tkh{display:flex;justify-content:space-between;align-items:center;padding:8px 4px 10px;margin:-10px -10px 8px;padding-left:14px;padding-right:14px}
 .tkc{background:rgba(255,255,255,.04);border:1px solid var(--line,#2a2a31);border-radius:10px;padding:10px;margin-bottom:8px}.tkc.hi{border-color:#D2652A}
 @media(max-width:800px){.tkb{grid-template-columns:1fr}}
+
+html{color-scheme:dark}
+*{scrollbar-width:thin;scrollbar-color:#3a3a46 transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#3a3a46;border-radius:8px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background:#55556a;background-clip:content-box;border:2px solid transparent}
+.bell{position:fixed;top:14px;right:26px;z-index:60;width:42px;height:42px;border-radius:50%;border:1px solid var(--line,#2a2a31);background:#1b1b1f;font-size:19px;cursor:pointer;display:grid;place-items:center;color:inherit;padding:0}
+.bell.off{opacity:.45}.bell.on{border-color:#a63bc4}
+.bn{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#ef5b5b;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.bellp{position:fixed;top:64px;right:26px;z-index:60;width:min(400px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:#18181c;border:1px solid var(--line,#2a2a31);border-radius:14px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.bi{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line,#2a2a31)}
 </style>
 </head>
 <body>
@@ -394,6 +403,12 @@ const fdate=d=>d?new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',
 const AR=/[\u0600-\u06FF]/;
 const ROLE_EN={owner:'Admin',partner:'Partner',editor:'Editor'};
 const roleLbl=k=>{const l=(roles.find(r=>r.key===k)||{}).label||k;return AR.test(l)?(ROLE_EN[k]||k):l};
+const JOBS=[['editor','Editor'],['finalizer','Finalizer'],['assistant','My assistant'],['team_lead','Team leader']];
+const JOBL=Object.fromEntries(JOBS);
+const hasJob=(t,j)=>t&&((t.jobs&&t.jobs.length)?t.jobs.includes(j):(j==='editor'&&t.role==='editor'));
+const jobsTxt=t=>((t.jobs&&t.jobs.length)?t.jobs:(t.role==='editor'?['editor']:[])).map(j=>JOBL[j]||j).join(' · ');
+const lvlTxt=t=>t.level==='senior'?'Senior':t.level==='junior'?'Junior':'';
+const pick=(j,cur)=>{const L=team.filter(t=>t.active&&(hasJob(t,j)||t.id===cur));return L.length?L:team.filter(t=>t.active)};
 const jobOf=t=>t.job_title&&!AR.test(t.job_title)?t.job_title:roleLbl(t.role);
 const dname=t=>t&&AR.test(t.name||'')?roleLbl(t.role):(t||{}).name;
 const LOGOU=p=>{try{const u=p?sb.storage.from('logos').getPublicUrl(p).data.publicUrl:'';return typeof u==='string'?u:''}catch(e){return ''}};
@@ -509,7 +524,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.38.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.39.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1030,7 +1045,7 @@ function partsSection(o){
   const ps=parts.filter(p=>p.order_id===o.id),m=!!perms.orders_manage;
   const involved=m;
   const cost=perms.finance?orderCost(o):null;
-  const rows=ps.map(p=>`<tr><td><b>${esc(ILBL(p.item))}</b></td><td>${m?`<select data-pe="${p.id}"><option value="">—</option>${team.filter(t=>t.active).map(t=>`<option value="${t.id}"${t.id===p.editor_id?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:esc(ename(p.editor_id))}</td><td>${m&&!p.handover_from?`<select data-pf="${p.id}"><option value="">Same editor</option>${team.filter(t=>t.active).map(t=>`<option value="${t.id}"${t.id===p.finals_editor_id?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:esc(p.finals_editor_id?ename(p.finals_editor_id):'Same editor')}</td><td><span class="chip" style="background:${COL[p.stage]}">${p.done?'Finished':STAGES[p.stage]}</span>${p.handover_from&&!p.done?` <span class="mu" style="font-size:12px">Finals handed from ${esc(ename(p.handover_from))}</span>`:''}${p.hold_reason?' <span class="chip" style="background:#D2652A">On hold</span>':''}</td>${cost?`<td>${priceOf(o.client_id,p.item)}</td>`:''}<td style="white-space:nowrap">${m&&!p.done?`<button class="btn sm" data-a="partAdv" data-id="${p.id}" data-d="-1">Back</button> ${p.stage===4?colorBtn('part',p.id)+' ':`<button class="btn sm" data-a="partAdv" data-id="${p.id}" data-d="1">${p.stage>=7?'Finish':'Next'}</button> `}`:''}${m?`<button class="btn sm" data-a="delPart" data-id="${p.id}">Remove</button>`:''}</td></tr>`).join('');
+  const rows=ps.map(p=>`<tr><td><b>${esc(ILBL(p.item))}</b></td><td>${m?`<select data-pe="${p.id}"><option value="">—</option>${pick('editor',p.editor_id).map(t=>`<option value="${t.id}"${t.id===p.editor_id?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:esc(ename(p.editor_id))}</td><td>${m&&!p.handover_from?`<select data-pf="${p.id}"><option value="">Same editor</option>${pick('finalizer',p.finals_editor_id).map(t=>`<option value="${t.id}"${t.id===p.finals_editor_id?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`:esc(p.finals_editor_id?ename(p.finals_editor_id):'Same editor')}</td><td><span class="chip" style="background:${COL[p.stage]}">${p.done?'Finished':STAGES[p.stage]}</span>${p.handover_from&&!p.done?` <span class="mu" style="font-size:12px">Finals handed from ${esc(ename(p.handover_from))}</span>`:''}${p.hold_reason?' <span class="chip" style="background:#D2652A">On hold</span>':''}</td>${cost?`<td>${priceOf(o.client_id,p.item)}</td>`:''}<td style="white-space:nowrap">${m&&!p.done?`<button class="btn sm" data-a="partAdv" data-id="${p.id}" data-d="-1">Back</button> ${p.stage===4?colorBtn('part',p.id)+' ':`<button class="btn sm" data-a="partAdv" data-id="${p.id}" data-d="1">${p.stage>=7?'Finish':'Next'}</button> `}`:''}${m?`<button class="btn sm" data-a="delPart" data-id="${p.id}">Remove</button>`:''}</td></tr>`).join('');
   const add=involved?`<div class="row" style="margin-top:10px"><select id="pi">${ITEMS.map(i=>`<option value="${i[0]}">${i[1]}</option>`).join('')}</select><select id="pe2"><option value="">Editor…</option>${team.filter(t=>t.active).map(t=>`<option value="${t.id}"${!m&&t.id===me.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select><select id="pf"><option value="">Finals: same editor</option>${team.filter(t=>t.active).map(t=>`<option value="${t.id}">Finals: ${esc(t.name)}</option>`).join('')}</select><button class="btn" data-a="addPart" data-id="${o.id}">Add task</button>${!ps.length&&(o.kinds||[]).length?`<button class="btn" data-a="splitKinds" data-id="${o.id}">Split from deliverables</button>`:''}</div>`:'';
   return `<h3 style="margin:18px 0 4px">Split between editors</h3><div class="mu" style="font-size:12px;margin-bottom:8px">Each deliverable can go to a different editor and moves through the stages on its own. At Coloring it can be handed to a Finals editor.</div>${ps.length?`<table><tr><th>Deliverable</th><th>Editor</th><th>Finals by</th><th>Stage</th>${cost?'<th>Price</th>':''}<th></th></tr>${rows}</table>`:'<div class="mu">Not split. The whole order goes to one editor.</div>'}${add}${cost?`<div style="margin-top:10px">Order price: <b>${money(cost.total)}</b>${cost.missing?' <span class="late">(some prices missing)</span>':''}</div>`:''}`;
 }
@@ -1045,7 +1060,7 @@ function detailModal(){
     ${fld('Received',`<input id="dr" type="date" value="${o.received_at||''}" style="width:100%">`)}
     ${fld('Due (client date)',`<input id="dd" type="date" value="${o.due_date||''}" style="width:100%">`)}
     ${fld('Our deadline (editors are reminded)',`<input id="ddl" type="date" value="${o.deadline||''}" style="width:100%">`)}
-    ${fld('Editor',`<select id="de" style="width:100%"><option value="">—</option>${team.filter(t=>t.active).map(t=>`<option value="${t.id}"${t.id===o.editor_id?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`)}</div>
+    ${fld('Editor',`<select id="de" style="width:100%"><option value="">—</option>${pick('editor',o.editor_id).map(t=>`<option value="${t.id}"${t.id===o.editor_id?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`)}</div>
     ${fld('Deliverables (comma separated)',`<input id="dk" value="${esc((o.kinds||[]).join(', '))}" style="width:100%">`)}
     ${perms.finance?fld('Deposit received (leave empty if none)',`<div class="row" style="gap:6px"><input id="ddep" type="number" min="0" value="${o.deposit!=null?o.deposit:''}" placeholder="Amount" style="flex:1"><input id="ddepd" type="date" value="${o.deposit_at||''}" style="flex:1"></div>`):''}
     ${fld('Notes and instructions',`<textarea id="dn" rows="4">${esc(o.notes||'')}</textarea>`)}
@@ -1079,10 +1094,13 @@ function reviewCard(){
   orders.filter(o=>o.status==='active'&&o.in_review&&!parts.some(p=>p.order_id===o.id)&&mine(o)).forEach(o=>q.push({k:'order',id:o.id,row:o,o,what:(o.kinds||[]).join(' · ')||'Whole order'}));
   parts.filter(p=>p.in_review&&!p.done&&mine(p)).forEach(p=>{const o=orders.find(x=>x.id===p.order_id);if(o&&o.status==='active')q.push({k:'part',id:p.id,row:p,o,what:ILBL(p.item)})});
   if(!q.length)return '';
-  return `<div class="card" style="border-color:#5B2BD1"><h3>Waiting for your review · ${q.length}</h3>`+q.map(r=>{
-    const n=revsOf(r.k,r.id).length+1,who=r.row.reviewer_id&&r.row.reviewer_id!==me.id?` · assigned to ${esc(ename(r.row.reviewer_id))}`:'',key=r.k+r.id;
-    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><div><b>${esc(otitle(r.o))}</b> <span class="chip" style="background:#a63bc4">${esc(r.what)}</span><div class="mu" style="font-size:12px">${esc(ename(r.row.editor_id))} · review #${n}${who}${r.row.review_note&&n>1?' · last: '+esc(r.row.review_note):''}</div></div><button class="btn sm" data-a="openOrder" data-id="${r.o.id}">Details</button></div>
-     <div class="row" style="margin-top:10px"><input id="rc${key}" type="number" min="0" inputmode="numeric" placeholder="Number of comments" style="width:170px"><input id="rn${key}" placeholder="Note to the editor (optional)" style="flex:1;min-width:180px"><button class="btn sm" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="changes">Needs changes</button><button class="btn sm pri" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="approved">All good → Coloring</button></div></div>`}).join('')+`</div>`;
+  const other=r=>!!r.row.reviewer_id&&r.row.reviewer_id!==me.id,mineQ=q.filter(r=>!other(r)),othQ=q.filter(other);
+  const rowOf=r=>{
+    const n=revsOf(r.k,r.id).length+1,key=r.k+r.id;
+    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><div><b>${esc(otitle(r.o))}</b> <span class="chip" style="background:#a63bc4">${esc(r.what)}</span><div class="mu" style="font-size:12px">${esc(ename(r.row.editor_id))} · review #${n}${r.row.review_note&&n>1?' · last: '+esc(r.row.review_note):''}</div></div><button class="btn sm" data-a="openOrder" data-id="${r.o.id}">Details</button></div>
+     <div class="row" style="margin-top:10px"><input id="rc${key}" type="number" min="0" inputmode="numeric" placeholder="Number of comments" style="width:170px"><input id="rn${key}" placeholder="Note to the editor (optional)" style="flex:1;min-width:180px"><button class="btn sm" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="changes">Needs changes</button><button class="btn sm pri" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="approved">All good → Coloring</button></div></div>`};
+  const othRow=r=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);opacity:.75"><div><b>${esc(otitle(r.o))}</b> <span class="chip" style="background:#555">${esc(r.what)}</span><div class="mu" style="font-size:12px">${esc(ename(r.row.editor_id))} · with ${esc(ename(r.row.reviewer_id))}</div></div><div class="row" style="gap:6px"><button class="btn sm" data-a="openOrder" data-id="${r.o.id}">Details</button><button class="btn sm" data-a="rvTake" data-k="${r.k}" data-id="${r.id}">Take over</button></div></div>`;
+  return `<div class="card" style="border-color:#5B2BD1">${mineQ.length?`<h3>Waiting for your review · ${mineQ.length}</h3>`+mineQ.map(rowOf).join(''):''}${othQ.length?`<h3 style="margin:${mineQ.length?'18px':'0'} 0 4px;font-size:15px" class="mu">Waiting on others · ${othQ.length}</h3>`+othQ.map(othRow).join(''):''}</div>`;
 }
 
 async function scanImage(file){
@@ -1326,8 +1344,8 @@ function teamView(){
     <button class="btn pri" data-a="addMember">Add and generate code</button></div></div>`;
   const TC={name:(a,b)=>cmpS(a.name,b.name),role:(a,b)=>cmpS(roleLbl(a.role),roleLbl(b.role))||cmpS(a.name,b.name),status:(a,b)=>(b.active-a.active)||cmpS(a.name,b.name),shift:(a,b)=>cmpS(a.shift_start,b.shift_start)||cmpS(a.name,b.name)};
   const TS=[...team].sort(TC[SORT.team]||TC.name);VIS.team=TS.filter(t=>t.id!==me.id&&t.role!=='owner').map(t=>t.id);
-  h+=bulk('team','<button class="btn sm" data-a="bulkToggle" data-v="0">Disable</button><button class="btn sm" data-a="bulkToggle" data-v="1">Enable</button>')+`<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:10px">${selTools('team')}${sortSel('team',[['name','Name A-Z'],['role','Role'],['status','Active first'],['shift','Shift start']])}</div><table><tr><th>${chkAll('team')}</th><th>Name</th><th>Login</th><th>Role</th><th>Shift start</th><th>Status</th><th></th></tr>`+
-  TS.map(t=>`<tr><td>${t.id!==me.id&&t.role!=='owner'?chk('team',t.id):''}</td><td>${perms.team?`<input data-tnm="${t.id}" value="${esc(t.name)}" style="min-width:130px">`:esc(t.name)}</td><td class="mu">${esc(t.username)}</td><td>${perms.team&&t.role!=='owner'&&t.id!==me.id?`<select data-trole="${t.id}">${roles.filter(r=>r.key!=='owner').map(r=>`<option value="${r.key}"${r.key===t.role?' selected':''}>${esc(roleLbl(r.key))}</option>`).join('')}</select>`:esc(jobOf(t))}</td><td>${t.role==='owner'?'—':`<select data-sh="${t.id}">${['09:00','10:00','11:00','12:00'].map(v=>`<option${(t.shift_start||'11:00').slice(0,5)===v?' selected':''}>${v}</option>`).join('')}</select>`}</td><td>${t.active?'Active':'Disabled'}</td><td>${t.id!==me.id&&t.role!=='owner'?`<button class="btn sm" data-a="toggle" data-id="${t.id}">${t.active?'Disable':'Enable'}</button>`:''}</td></tr>`).join('')+`</table></div>`;
+  h+=bulk('team','<button class="btn sm" data-a="bulkToggle" data-v="0">Disable</button><button class="btn sm" data-a="bulkToggle" data-v="1">Enable</button>')+`<div class="card"><div class="row" style="justify-content:flex-end;margin-bottom:10px">${selTools('team')}${sortSel('team',[['name','Name A-Z'],['role','Role'],['status','Active first'],['shift','Shift start']])}</div><table><tr><th>${chkAll('team')}</th><th>Name</th><th>Login</th><th>Role</th><th>Level</th><th>Jobs</th><th>Shift start</th><th>Status</th><th></th></tr>`+
+  TS.map(t=>`<tr><td>${t.id!==me.id&&t.role!=='owner'?chk('team',t.id):''}</td><td>${perms.team?`<input data-tnm="${t.id}" value="${esc(t.name)}" style="min-width:130px">`:esc(t.name)}</td><td class="mu">${esc(t.username)}</td><td>${perms.team&&t.role!=='owner'&&t.id!==me.id?`<select data-trole="${t.id}">${roles.filter(r=>r.key!=='owner').map(r=>`<option value="${r.key}"${r.key===t.role?' selected':''}>${esc(roleLbl(r.key))}</option>`).join('')}</select>`:esc(jobOf(t))}</td><td>${t.role==='owner'?'':perms.team?`<select data-lvl="${t.id}"><option value="">—</option><option value="junior"${t.level==='junior'?' selected':''}>Junior</option><option value="senior"${t.level==='senior'?' selected':''}>Senior</option></select>`:esc(lvlTxt(t)||'—')}</td><td>${t.role==='owner'?'':JOBS.map(j=>{const on=(t.jobs&&t.jobs.length?t.jobs:(t.role==='editor'?['editor']:[])).includes(j[0]);return perms.team?`<button class="btn sm${on?' pri':''}" style="margin:2px" data-a="jobTog" data-id="${t.id}" data-j="${j[0]}">${j[1]}</button>`:(on?`<span class="chip">${j[1]}</span> `:'')}).join('')}</td><td>${t.role==='owner'?'—':`<select data-sh="${t.id}">${['09:00','10:00','11:00','12:00'].map(v=>`<option${(t.shift_start||'11:00').slice(0,5)===v?' selected':''}>${v}</option>`).join('')}</select>`}</td><td>${t.active?'Active':'Disabled'}</td><td>${t.id!==me.id&&t.role!=='owner'?`<button class="btn sm" data-a="toggle" data-id="${t.id}">${t.active?'Disable':'Enable'}</button>`:''}</td></tr>`).join('')+`</table></div>`;
   return h;
 }
 function importView(){
@@ -1503,9 +1521,11 @@ const selTools=k=>`<button class="btn" data-a="selAll" data-k="${k}">☑ Select 
 const bulk=(k,inner)=>SEL[k].size?`<div class="banner" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b>${[...SEL[k]].filter(i=>(VIS[k]||[]).includes(i)).length} selected</b>${inner}<button class="btn sm" data-a="selNone" data-k="${k}">Clear</button></div>`:'';
 const picked=k=>[...SEL[k]].filter(i=>(VIS[k]||[]).includes(i));
 const cmpS=(a,b)=>String(a||'').localeCompare(String(b||''));
+let bellOpen=false;
 function inboxHtml(){
-  if(!inbox.length)return '';
-  return `<div style="position:sticky;top:0;z-index:20;margin-bottom:14px">`+inbox.map(n=>`<div class="banner" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;box-shadow:0 6px 20px rgba(0,0,0,.35)"><span>🔔 <b>${esc(n.t)}</b> · ${esc(n.b)}</span><span class="row"><button class="btn sm" data-a="inboxOpen" data-i="${n.id}">Open</button><button class="btn sm" data-a="inboxDismiss" data-i="${n.id}">✕</button></span></div>`).join('')+(inbox.length>1?`<div style="text-align:right"><button class="btn sm" data-a="inboxClear">Dismiss all</button></div>`:'')+`</div>`;
+  if(!inbox.length){bellOpen=false;return `<button class="bell off" data-a="bellTog" title="No notifications" aria-label="Notifications">🔔</button>`}
+  const list=[...inbox].reverse();
+  return `<button class="bell${bellOpen?' on':''}" data-a="bellTog" title="Notifications" aria-label="Notifications">🔔<span class="bn">${inbox.length}</span></button>`+(bellOpen?`<div class="bellp"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Notifications</b><button class="btn sm" data-a="inboxClear">Dismiss all</button></div>`+list.map(n=>`<div class="bi"><div><b>${esc(n.t)}</b><div class="mu" style="font-size:13px">${esc(n.b)}</div></div><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-a="inboxOpen" data-i="${n.id}">Open</button><button class="btn sm" data-a="inboxDismiss" data-i="${n.id}">✕</button></div></div>`).join('')+`</div>`:'');
 }
 const TITLES={today:'Today',orders:'Orders',clients:'Clients',leads:'Leads',samples:'Samples',team:'Team',finance:'Finance',devices:'Devices',import:'Import',messages:'Messages',reports:'Reports',performance:'Performance',payroll:'Payroll',prices:'Price lists',tasks:'Tasks',sched:'My schedule',reminders:'Reminders',assistant:'Assistant',profile:'My profile',secretary:'Secretary',skills:'Skills'};
 function render(){
@@ -1730,7 +1750,7 @@ function tasksView(){
 // ----- team as a strip of clips, person details, photos -----
 function clip(t,o={}){
   const s=stateOf(t.id).st;
-  return `<button class="clip${o.sel?' sel':''}" style="--c:${ST[s][1]}" data-a="${o.act||'tpOpen'}" data-id="${t.id}"><div class="ph">${t.photo?`<img src="${esc(t.photo)}" alt="">`:`<span class="av" style="width:72px;height:72px;font-size:30px;background:${hue(t.id)}">${esc((t.name||'?').trim()[0])}</span>`}${o.badge?`<span class="bdg">${o.badge}</span>`:''}</div><div class="nm">${esc(t.name)}<div class="mu" style="font-size:11px;font-weight:400">${esc(ST[s][0])}</div></div></button>`;
+  return `<button class="clip${o.sel?' sel':''}" style="--c:${ST[s][1]}" data-a="${o.act||'tpOpen'}" data-id="${t.id}"><div class="ph">${t.photo?`<img src="${esc(t.photo)}" alt="">`:`<span class="av" style="width:72px;height:72px;font-size:30px;background:${hue(t.id)}">${esc((t.name||'?').trim()[0])}</span>`}${o.badge?`<span class="bdg">${o.badge}</span>`:''}</div><div class="nm">${esc(t.name)}<div class="mu" style="font-size:11px;font-weight:400">${esc(ST[s][0])}</div>${lvlTxt(t)||jobsTxt(t)?`<div class="mu" style="font-size:10px;font-weight:400">${esc([lvlTxt(t),jobsTxt(t)].filter(Boolean).join(' · '))}</div>`:''}</div></button>`;
 }
 function teamStrip(){
   const L=team.filter(t=>t.active).sort((a,b)=>(b.role==='owner')-(a.role==='owner')||cmpS(a.name,b.name));
@@ -4015,6 +4035,19 @@ const A={
     if(error)return toast('Could not delete: '+error.message);
     toast('Deleted');await reload();
   },
+  async rvTake(t){
+    const {error}=await sb.from(t.dataset.k==='part'?'order_parts':'orders').update({reviewer_id:me.id}).eq('id',t.dataset.id);
+    if(error)return toast('Not allowed: '+error.message);
+    toast('This review is yours now');await reload();
+  },
+  async jobTog(t){
+    const u=team.find(x=>x.id===t.dataset.id);if(!u)return;
+    const cur=(u.jobs&&u.jobs.length)?[...u.jobs]:(u.role==='editor'?['editor']:[]),j=t.dataset.j,i=cur.indexOf(j);
+    i<0?cur.push(j):cur.splice(i,1);
+    const {error}=await sb.from('profiles').update({jobs:cur}).eq('id',u.id);
+    if(error)return toast('Not allowed: '+error.message+' (run SQL 028 first)');
+    await reload();
+  },
   tkWho:t=>{tkWho=t.dataset.id;render()},
   async tkAdd(){
     const v=($('#tkt').value||'').trim();if(!v)return toast('Write the task first');
@@ -4335,6 +4368,7 @@ const A={
     ct=null;toast('Cairo trip saved');await reload();
   },
   async ctDel(t){await sb.from('day_marks').delete().eq('id',t.dataset.id);await reload()},
+  bellTog:()=>{bellOpen=!bellOpen;render()},
   inboxDismiss:t=>{inbox=inbox.filter(n=>String(n.id)!==t.dataset.i);render()},
   inboxClear:()=>{inbox=[];render()},
   async inboxOpen(t){const n=inbox.find(x=>String(x.id)===t.dataset.i);inbox=inbox.filter(x=>x!==n);if(n)tab=n.tab;if(tab==='reports')await loadReport();render()},
@@ -4661,7 +4695,7 @@ const A={
 };
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-a]');if(!t)return;
-  const LOCAL=['tab','leadF','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks'];
+  const LOCAL=['tab','bellTog','leadF','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks'];
   if(offline&&!LOCAL.includes(t.dataset.a))return toast('No internet. Only attendance works offline. Try again when you are connected.');
   run(()=>A[t.dataset.a](t));
 });
@@ -4682,6 +4716,7 @@ document.addEventListener('change',ev=>{
   else if(d.fp){fper=ev.target.value;render()}
   else if(d.fy){fyear=ev.target.value;render()}
   else if(d.rm){if(ev.target.value)run(async()=>{RP.m=ev.target.value;await loadReport();render()})}
+  else if(d.lvl)run(async()=>{const {error}=await sb.from('profiles').update({level:ev.target.value||null}).eq('id',d.lvl);if(error)return toast('Not allowed: '+error.message+' (run SQL 028 first)');await reload()});
   else if(d.sh)run(async()=>{const {error}=await sb.from('profiles').update({shift_start:ev.target.value}).eq('id',d.sh);if(error)return toast('Not allowed');await reload()})
   else if(d.ck!==undefined){const i=+d.ck;ev.target.checked?impSel.add(i):impSel.delete(i);render()}
   else if(d.tn)run(async()=>{const v=ev.target.value.trim();if(!v)return;const {error}=await sb.from('price_tiers').update({name:v}).eq('key',d.tn);if(error)return toast('Not allowed');toast('Renamed');await reload()});
