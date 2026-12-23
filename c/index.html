@@ -395,6 +395,7 @@ async function loadPortal(){
   try{const m=await sb.rpc('samples_public');if(!m.error&&Array.isArray(m.data))portal.samples=m.data}catch(e){}
   try{const c=await sb.rpc('client_catalog_prices');if(!c.error&&c.data)portal.cat=c.data}catch(e){}
   try{const m=await sb.rpc('client_msg_list');if(!m.error&&Array.isArray(m.data))portal.msgs=m.data}catch(e){}
+  try{const x=await sb.rpc('client_extra');if(!x.error&&x.data)portal.extra=x.data}catch(e){}
   try{const p=await sb.rpc('client_pay_list');if(!p.error&&Array.isArray(p.data))portal.pays=p.data}catch(e){}
 }
 const BASE_ITEMS=[['reel1','1st Reel'],['reel2','2nd Reel'],['reel3','3rd Reel and after'],['stories','Stories 10-15'],['stories_15_20','Stories 15-20'],['stories_20_30','Stories 20-30'],['teaser','Teaser 1 min'],['film_3_4','Film 3-4 min'],['film_4_5','Film 4-5 min'],['film_6_8','Film 6-10 min'],['film_10_15','Film 10-15 min'],['film_15_25','Film 15-25 min'],['film_25_45','Film 25-45 min'],['film_45p','Film 45+ min'],['film_4_10','Film 4-10 min (old)'],['long_film','Long Film 12-20 min (old)'],['cutting','Cutting task'],['com_30','Commercial up to 30 sec'],['com_60','Commercial up to 1 min'],['com_stories','Commercial stories (set of 20)'],['clip_4','Video clip up to 4 min'],['yt_10','YouTube video up to 10 min'],['short_film','Short film'],['feature_film','Long film']];
@@ -415,6 +416,7 @@ const PKG=[
  {k:'p15c',name:'The full long pack',sub:'Film 15-25 min · 1 Reel · Stories · Teaser',items:[['film_15_25',1],['reel1',1],['stories',1],['teaser',1]],price:4750,pop:1}];
 let ITEMS=[...BASE_ITEMS];
 const ILBL=k=>(ITEMS.find(i=>i[0]===k)||[0,k])[1];
+const money=n=>'EGP '+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:0});
 const ETA={reel1:.5,reel2:.5,reel3:.5,stories:1,teaser:.5,film_3_4:3,film_4_5:3,film_6_8:3,film_4_10:3,long_film:4.5,film_10_15:4,film_15_25:5,film_25_45:7,film_45p:10,stories_15_20:1.5,stories_20_30:2,cutting:.5,com_30:2,com_60:3,com_stories:2,clip_4:5,yt_10:3,short_film:8,feature_film:15};
 const etaOf=i=>ETA[i]??(pitems.find(x=>x.key===i)||{}).days??2;
 const chk=(k,id)=>`<input type="checkbox" data-sk="${k}|${id}"${SEL[k].has(String(id))?' checked':''}>`;
@@ -430,7 +432,7 @@ const KLBL={logo:'Logo',colors:'Colors',reference:'Reference',other:'Other'};
 let asKind='logo';
 function ptMe(){
   const m=portal.me||{},as=m.assets||[];
-  return `<div class="pt-box info"><b>🏷 Your logo</b><div class="row" style="gap:12px;margin-top:10px;align-items:center">${m.logo?`<img src="${esc(LOGOU(m.logo))}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover">`:'<span class="mu">No logo yet</span>'}<label class="btn sm" style="cursor:pointer">${m.logo?'Change logo':'Upload logo'}<input type="file" accept="image/*" onchange="A.myLogo(this)" style="display:none"></label></div></div>
+  return `<div class="pt-box info" style="margin-bottom:12px"><b>🔑 Change my secret code</b><div class="mu" style="font-size:13px;margin:4px 0 8px">Pick a new code (at least 8 characters). Only you will know it.</div><div class="row" style="gap:8px"><input id="cc1" type="password" placeholder="New code" autocomplete="new-password"><input id="cc2" type="password" placeholder="Type it again" autocomplete="new-password"><button class="btn pri" data-a="cCodeSave">Save</button></div></div>`+`<div class="pt-box info"><b>🏷 Your logo</b><div class="row" style="gap:12px;margin-top:10px;align-items:center">${m.logo?`<img src="${esc(LOGOU(m.logo))}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover">`:'<span class="mu">No logo yet</span>'}<label class="btn sm" style="cursor:pointer">${m.logo?'Change logo':'Upload logo'}<input type="file" accept="image/*" onchange="A.myLogo(this)" style="display:none"></label></div></div>
   <div class="pt-box info" style="margin-top:12px"><b>🎨 Your brand and references</b><div class="mu" style="font-size:13px;margin:4px 0 10px">Add links to your logo files, brand colors, and any video you want us to match.</div>
    <div class="row" style="gap:6px;flex-wrap:wrap"><select id="asK" onchange="asKind=this.value"><option value="logo"${asKind==='logo'?' selected':''}>Logo files</option><option value="colors"${asKind==='colors'?' selected':''}>Brand colors</option><option value="reference"${asKind==='reference'?' selected':''}>Reference video</option><option value="other"${asKind==='other'?' selected':''}>Other</option></select><input id="asL" placeholder="Name (optional)" style="flex:1;min-width:120px"><input id="asU" placeholder="https://" style="flex:2;min-width:180px"><button class="btn pri" data-a="caAdd">Add</button></div>
    ${as.map(a=>`<div class="row" style="gap:8px;margin-top:8px"><span class="chip">${KLBL[a.kind]||'Other'}</span><a href="${esc(/^https?:\/\//i.test(a.url)?a.url:'about:blank')}" target="_blank" rel="noopener">${esc(a.label||a.url)}</a><button class="btn sm" data-a="caDel2" data-id="${a.id}">✕</button></div>`).join('')}</div>
@@ -578,7 +580,7 @@ function estFor(rows){
   // delivery windows count from the day the first editor becomes free (the client never sees the studio's capacity)
   const free=addWorkFrom(today(),Math.ceil(L.length?Math.min(...L.map(x=>+x.all||0)):0));
   const w=(a,b)=>({from:addWorkFrom(free,a),to:addWorkFrom(free,b)});
-  return {days,normal:w(5,10),fast:w(3,5),fastest:w(2,3),fee:{fast:nOr(ld.fee_fast,20),fastest:nOr(ld.fee_fastest,40)}};
+  return {days,normal:w(7,15),fast:w(4,7),fastest:w(3,3),fee:{fast:nOr(ld.fee_fast,20),fastest:nOr(ld.fee_fastest,40)}};
 }
 function speedBox(){
   const e=estFor(cqItems()),sp=cq.speed||'normal';
@@ -658,11 +660,12 @@ function portalOrder(o){
   const tl=act.length?`<details class="pt-tl"><summary>Activity · ${act.length}</summary>${act.slice(0,8).map(a=>`<div><i></i><span>${esc(CL[Math.min(7,a.stage||0)])}</span><small class="mu">${fdt(a.at)}</small></div>`).join('')}</details>`:'';
   const title=[o.wedding_date?dmy(o.wedding_date):'',o.title].filter(Boolean).join(' ');
   const amb=(()=>{
-    const hist=(o.amends||[]).map(a=>`<div class="pt-rp me"><span class="mu">Change request #${a.round} · ${agoT(a.at)}</span><div>${esc((a.body||'').replace('[From the client] ',''))}</div></div>`).join('');
+    const exs=((portal.extra||{}).extra||[]).filter(e=>e.order_id===o.id);
+    const hist=(o.amends||[]).map(a=>`<div class="pt-rp me"><span class="mu">Change request #${a.round} · ${agoT(a.at)}</span><div>${esc((a.body||'').replace(/^\[From the client(?:'s client)?\] /,''))}</div></div>`).join('')+(exs.length?`<div class="pt-rp" style="border-color:#C62828"><b>Extra round</b><div class="mu" style="font-size:12px">${exs.map(e=>e.price!=null?`One extra round is priced at ${money(e.price)}.`:'One extra round is priced separately. We will tell you the price.').join(' ')}</div></div>`:'');
     const form=done?`<div class="pt-box need" style="margin-top:12px"><b>Need a change?</b><div class="mu" style="font-size:12px;margin:4px 0 8px">Tell us what to change and the team starts right away.</div>${ps.length>1?`<select id="cap${o.id}" style="width:100%;margin-bottom:8px">${ps.map(p=>`<option value="${p.id}">${esc(p.label||ILBL(p.item)||'')}</option>`).join('')}</select>`:''}${amForm(o.id)}<button class="btn pri" style="margin-top:12px;width:100%" data-a="cAmSend" data-id="${o.id}" data-p="${ps.length===1?ps[0].id:''}">Send my changes</button></div>`:'';
     return (hist?`<div class="pt-box info" style="margin-top:12px"><b>↩ Your change requests</b>${hist}</div>`:'')+form;
   })();
-  return `<div class="pt-card" id="pto${o.id}"><div class="pt-top"><div>${ring(pct,done)}</div><div style="flex:1;min-width:200px"><div class="pt-t">${esc(title)}</div><div class="pt-when${late?' late':''}">${esc(when)}${late?' · a little behind, we will keep you posted':''}</div><div style="margin-top:8px"><button class="btn sm" data-a="cqOpen" data-o="${o.id}">➕ Add to this order</button></div></div></div>
+  return `<div class="pt-card" id="pto${o.id}"><div class="pt-top"><div>${ring(pct,done)}</div><div style="flex:1;min-width:200px"><div class="pt-t">${esc(title)}</div><div class="pt-when${late?' late':''}">${esc(when)}${late?' · a little behind, we will keep you posted':''}</div><div style="margin-top:8px"><button class="btn sm" data-a="cqOpen" data-o="${o.id}">➕ Add to this order</button>${rushBtn(o,done)}</div>${rushPanel(o)}</div></div>
    ${live}${stat}<div class="pt-steps">${steps}</div>${dls}${dvPanel(o,ps)}
    ${need.length?`<div class="pt-box need"><b>📌 We need from you</b>${need.map(n=>`<div>${esc(n.body)}</div>`).join('')}</div>`:''}
    ${ptx}
@@ -674,9 +677,28 @@ const AMCATS=['Music','Colors','Cutting / pacing','Titles / text','Add shots','R
 let msx={files:[]};
 const amg=id=>amx[id]||(amx[id]={cats:[],pts:[{t:'',x:''}],links:[''],files:[]});
 const fileChips=(L,fn)=>L.map((f,i)=>`<span class="chip" style="gap:6px">📎 ${esc(f.name.slice(0,26))}<b style="cursor:pointer" onclick="${fn}(${i})">×</b></span>`).join(' ');
+const AMLIM={client:3,end_client:1};
+function amUsed(id,src){const L=((portal.extra||{}).amc||[]).filter(x=>x.order_id===id&&x.src===src);return L.reduce((m,x)=>Math.max(m,+x.n||0),0)}
+function rushState(o){return (((portal.extra||{}).rush)||[]).find(x=>x.order_id===o.id)}
+function rushBtn(o,done){
+  if(done)return '';const r=rushState(o);
+  if(r&&r.level==='fastest')return ` <span class="pt-ok">⚡ Fastest</span>`;
+  return ` <button class="btn sm" data-a="rushOpen" data-o="${o.id}">⚡ ${r?'Rush even more':'Rush this order'}</button>${r?` <span class="pt-ok">⚡ Faster</span>`:''}`;
+}
+function rushPanel(o){
+  if(window.rushO!==o.id)return '';
+  const pf=+((portal.load||{}).fee_fast)||20,pt=+((portal.load||{}).fee_fastest)||40,r=rushState(o);
+  const W=(portal.load||{}).windows||{};
+  const opt=(v,t,d,pc)=>`<button class="btn${window.rushL===v?' pri':''}" data-a="rushPick" data-v="${v}" style="display:block;width:100%;text-align:left;margin-top:6px"><b>${t}</b> · ${d}<br><span class="mu" style="font-size:12px">Extra fee: +${pc}% of the order price</span></button>`;
+  return `<div class="pt-box need" style="margin-top:10px"><b>⚡ Rush this order</b><div class="mu" style="font-size:12px;margin:4px 0">Choose how fast you need it. The extra fee is added to this order.</div>${r?'':opt('fast','Faster','about 4 to 7 working days',pf)}${opt('fastest','Fastest','about 3 working days',pt)}
+   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-a="rushClose">Cancel</button><button class="btn pri" data-a="rushGo"${window.rushL?'':' disabled'}>Confirm and rush it</button></div></div>`;
+}
 function amForm(id){
-  const s=amg(id);
-  return `<div class="lbl" style="margin-top:6px">What is it about? (tap all that apply)</div><div class="row" style="gap:6px;flex-wrap:wrap">${AMCATS.map(c=>`<button type="button" class="btn sm${s.cats.includes(c)?' pri':''}" data-a="amCat" data-id="${id}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  const s=amg(id);s.src=s.src||'client';
+  const used=amUsed(id,s.src),lim=AMLIM[s.src],ex=used>=lim;
+  return `<div class="lbl" style="margin-top:6px">Who asked for this change?</div><div class="row" style="gap:6px"><button type="button" class="btn sm${s.src==='client'?' pri':''}" data-a="amSrc" data-id="${id}" data-v="client">Me</button><button type="button" class="btn sm${s.src==='end_client'?' pri':''}" data-a="amSrc" data-id="${id}" data-v="end_client">My own client</button></div>
+  <div class="mu" style="font-size:12px;margin-top:6px;${ex?'color:#ff8a80':''}">${ex?'⚠ This will be an <b>extra</b> round, priced separately. We will tell you the price.':`Included: up to 3 rounds from you and 1 round from your own client. Used so far: ${used} of ${lim}.`}</div>
+  `+`<div class="lbl" style="margin-top:6px">What is it about? (tap all that apply)</div><div class="row" style="gap:6px;flex-wrap:wrap">${AMCATS.map(c=>`<button type="button" class="btn sm${s.cats.includes(c)?' pri':''}" data-a="amCat" data-id="${id}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="lbl" style="margin-top:12px">Your points, one by one</div>
   ${s.pts.map((p,i)=>`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap;align-items:flex-start"><input value="${esc(p.t)}" placeholder="Time, e.g. 02:15" oninput="amg(${id}).pts[${i}].t=this.value" style="width:110px;flex:none"><textarea rows="2" placeholder="What should change here?" oninput="amg(${id}).pts[${i}].x=this.value" style="flex:1;min-width:0">${esc(p.x)}</textarea>${s.pts.length>1?`<button type="button" class="btn sm" data-a="amDelPt" data-id="${id}" data-i="${i}">✕</button>`:''}</div>`).join('')}
   <button type="button" class="btn sm" style="margin-top:8px" data-a="amAddPt" data-id="${id}">+ Add another point</button>
@@ -785,6 +807,23 @@ const A={
   amAddLink(t){amg(+t.dataset.id).links.push('');render()},
   amDelLink(t){amg(+t.dataset.id).links.splice(+t.dataset.i,1);render()},
   amPick(el,id){const s=amg(id);for(const f of el.files){if(s.files.length>=8){toast('Up to 8 files');break}if(!/^(image\/|application\/pdf)/.test(f.type)){toast(f.name+': images or PDF only');continue}if(f.size>10*1024*1024){toast(f.name+' is over 10 MB');continue}s.files.push(f)}el.value='';render()},
+  amSrc:t=>{amg(+t.dataset.id).src=t.dataset.v;render()},
+  rushOpen:t=>{window.rushO=+t.dataset.o;window.rushL=null;render()},
+  rushClose:()=>{window.rushO=null;render()},
+  rushPick:t=>{window.rushL=t.dataset.v;render()},
+  async rushGo(t){
+    const {error}=await sb.rpc('client_rush',{p_order:window.rushO,p_level:window.rushL});
+    if(error)return toast('Could not send: '+error.message);
+    window.rushO=null;await loadPortal();render();toast('Done ⚡ Your order is now a priority');
+  },
+  async cCodeSave(){
+    const a=($('#cc1').value||'').trim(),b=($('#cc2').value||'').trim();
+    if(a.length<8)return toast('Your code must be at least 8 characters');
+    if(a!==b)return toast('The two codes are not the same');
+    const {error}=await sb.auth.updateUser({password:a});
+    if(error)return toast('Could not change it: '+error.message);
+    toast('Your code was changed ✓');$('#cc1').value='';$('#cc2').value='';
+  },
   async cAmSend(t){
     const id=+t.dataset.id,s=amg(id),pts=s.pts.filter(p=>p.x.trim()),links=s.links.map(x=>x.trim()).filter(Boolean);
     if(!pts.length&&!links.length&&!s.files.length)return toast('Add at least one point, link or file');
@@ -795,8 +834,8 @@ const A={
       const up=await sb.storage.from('attach').upload(`${me.id}/${id}/${Date.now()}-${i}-${f.name.replace(/[^\w.\-]/g,'_')}`,f);
       if(up.error)return toast('Upload failed: '+up.error.message);paths.push(up.data.path)}
     const body=[s.cats.length?'Areas: '+s.cats.join(', '):'',...pts.map((p,i)=>`${i+1}) ${p.t.trim()?p.t.trim()+' · ':''}${p.x.trim()}`),links.length?'Links:\n'+links.map(l=>'- '+l).join('\n'):'',paths.length?'📎 '+paths.length+' attachment'+(paths.length>1?'s':''):''].filter(Boolean).join('\n');
-    const {error}=await sb.rpc('client_amends2',{p_order:id,p_part:pid,p_txt:body,p_files:paths});
-    if(error)return toast('Could not send: '+error.message+' (run SQL 026 first)');
+    const {error}=await sb.rpc('client_amends3',{p_order:id,p_part:pid,p_txt:body,p_files:paths,p_src:s.src||'client'});
+    if(error)return toast('Could not send: '+error.message+' (run SQL 029 first)');
     delete amx[id];await loadPortal();render();toast('Sent ✓ The team will start right away');
   },
   msPick(el){for(const f of el.files){if(msx.files.length>=8){toast('Up to 8 files');break}if(!/^(image\/|application\/pdf)/.test(f.type)){toast(f.name+': images or PDF only');continue}if(f.size>10*1024*1024){toast(f.name+' is over 10 MB');continue}msx.files.push(f)}el.value='';render()},

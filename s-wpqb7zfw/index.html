@@ -464,6 +464,7 @@ async function loadPortal(){
   try{const m=await sb.rpc('samples_public');if(!m.error&&Array.isArray(m.data))portal.samples=m.data}catch(e){}
   try{const c=await sb.rpc('client_catalog_prices');if(!c.error&&c.data)portal.cat=c.data}catch(e){}
   try{const m=await sb.rpc('client_msg_list');if(!m.error&&Array.isArray(m.data))portal.msgs=m.data}catch(e){}
+  try{const x=await sb.rpc('client_extra');if(!x.error&&x.data)portal.extra=x.data}catch(e){}
   try{const p=await sb.rpc('client_pay_list');if(!p.error&&Array.isArray(p.data))portal.pays=p.data}catch(e){}
 }
 async function loadAll(){
@@ -511,6 +512,10 @@ async function loadAll(){
   notes=nq.data||[];nreps=nrq.data||[];checks=ckq.data||[];tasks=tkq.data||[];revs=rvq.data||[];appts=apq.data||[];rems=rmq.data||[];reacts=mrq.data||[];amends=amq.data||[];prefs=Object.fromEntries((ppq.data||[]).map(x=>[x.key,x.val]));creqs=crq.data||[];
   try{const cm=await sb.from('client_msgs').select('*').order('id');cmsgs=cm.error?[]:(cm.data||[])}catch(e){cmsgs=[]}
   try{const sq=perms.orders_manage?await sb.from('samples').select('*').order('sort').order('id'):{data:[]};samples=sq.error?[]:(sq.data||[]);const aq=perms.orders_manage?await sb.from('client_assets').select('*').order('id'):{data:[]};cassets=aq.error?[]:(aq.data||[])}catch(e){samples=[];cassets=[]}
+  try{const rd=await sb.from('review_detail').select('*');const mp=new Map((rd.error?[]:(rd.data||[])).map(x=>[x.review_id,x]));revs.forEach(r=>{const d=mp.get(r.id);if(d){r.comments=d.comments;r.note=d.note}})}catch(e){}
+  try{const q=await sb.from('self_checks').select('*').order('created_at');selfc=q.error?[]:(q.data||[])}catch(e){selfc=[]}
+  try{const q=await sb.from('order_handoff').select('*');hand=q.error?[]:(q.data||[])}catch(e){hand=[]}
+  try{const q=(perms.team||perms.orders_manage)?await sb.from('task_comments').select('*').order('id'):await sb.from('task_comments').select('*').order('id');tcom=q.error?[]:(q.data||[])}catch(e){tcom=[]}
   try{const lq=perms.orders_manage?await sb.from('leads').select('*').order('id',{ascending:false}):{data:[]};leads=lq.error?[]:(lq.data||[])}catch(e){leads=[]}
   try{const cp=await sb.from('client_payments').select('*').order('id',{ascending:false});cpays=cp.error?[]:(cp.data||[])}catch(e){cpays=[]}
   try{const pq=await sb.from('presence').select('*');pres=pq.error?[]:(pq.data||[])}catch(e){pres=[]}
@@ -524,7 +529,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.39.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.40.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -846,8 +851,8 @@ function perfCard(uid,title){
   if(a.avg!=null&&b.avg!=null){const pc=Math.round((b.avg-a.avg)/b.avg*100);trend=pc>2?`⚡ Faster than last month by ${pc}%`:pc<-2?`🐢 Slower than last month by ${-pc}%`:'➡️ Same pace as last month'}
   const rate=a.rev?Math.round(a.back/a.rev*100)+'% sent back':'—';
   const f=n=>n==null?'—':n.toFixed(1);
-  return `<div class="card"><h3>📈 ${esc(title)}</h3><div style="margin-bottom:10px">${trend}${a.rev?` · Review: ${rate}`:''}</div>
-   <table><tr><th>Month</th><th>Deliverables finished</th><th>Avg days (received → coloring done)</th><th>Sent for review</th><th>Sent back</th><th>After due date</th><th>Review rounds</th><th>Avg comments per review</th><th>Avg reviews per deliverable</th></tr>${rows.map(([m,r])=>`<tr><td>${new Date(m+'-01T00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</td><td>${r.done}</td><td>${f(r.avg)}</td><td>${r.rev}</td><td>${r.back}</td><td>${r.late}</td><td>${r.rounds}</td><td>${f(r.avgc)}</td><td>${f(r.avgr)}</td></tr>`).join('')}</table>
+  return `<div class="card"><h3>📈 ${esc(title)}</h3><div style="margin-bottom:10px">${trend}${a.rev?` · Review: ${rate}`:''}${(()=>{const F=[...parts.filter(p=>(p.finals_editor_id||p.editor_id)===uid&&p.frameio_revs!=null),...orders.filter(o=>o.editor_id===uid&&o.frameio_revs!=null&&!parts.some(p=>p.order_id===o.id))];return F.length?` · 🎞 Frame.io avg ${(F.reduce((x,y)=>x+y.frameio_revs,0)/F.length).toFixed(1)} revisions (${F.length} items)`:''})()}</div>
+   <table><tr><th>Month</th><th>Deliverables finished</th><th>Avg days (received → coloring done)</th><th>Sent for review</th><th>Sent back</th><th>After due date</th><th>Review rounds</th>${canRv()?'<th>Avg comments per review</th>':''}<th>Avg reviews per deliverable</th></tr>${rows.map(([m,r])=>`<tr><td>${new Date(m+'-01T00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</td><td>${r.done}</td><td>${f(r.avg)}</td><td>${r.rev}</td><td>${r.back}</td><td>${r.late}</td><td>${r.rounds}</td>${canRv()?`<td>${f(r.avgc)}</td>`:''}<td>${f(r.avgr)}</td></tr>`).join('')}</table>
    ${reviewTable(uid)}${targetBars(uid)}${typeTable(uid)}${perms.team?targetEditor(uid):''}<div class="mu" style="font-size:12px;margin-top:8px">Working now: ${new Set(activeUnits(uid).map(x=>x.oid)).size} orders in editing · ${finalsLoad(uid)} in Finals</div></div>`;
 }
 
@@ -1089,6 +1094,36 @@ function quickAddCard(){
   const prev=QA.length?`<table style="margin-top:12px"><tr><th>Client</th><th>Order</th><th>Deliverables</th><th>Wedding</th><th>Due</th><th>Editor</th></tr>${QA.map(r=>{const e=r.editor&&team.find(t=>t.name.toLowerCase()===r.editor.toLowerCase());return `<tr><td${r.client?'':' class="late"'}>${esc(r.client||'set client')}</td><td>${esc(r.title)}</td><td class="mu">${esc(r.kinds.join(' · '))}</td><td>${fdate(r.wedding)}</td><td>${fdate(r.due)}</td><td${r.editor&&!e?' class="late"':''}>${esc(r.editor||'—')}${r.editor&&!e?' (not on team)':''}</td></tr>`}).join('')}</table><div class="row" style="margin-top:12px"><button class="btn pri" data-a="qaAdd">Add ${QA.length} orders</button><button class="btn" data-a="qaClear">Clear</button></div>`:'';
   return `<div class="card"><h3>Quick add</h3><p class="mu" style="margin-top:0">One order per line: Client | Couple | Deliverables | Wedding date (YYYY-MM-DD) | Due date | Editor. Only the first two parts are required. Send a screenshot of your drive to Claude in the chat and paste the lines it gives you here, then edit each order in its details window.</p><textarea id="qa" rows="5" placeholder="Gaby's | Mirna + Mohamed | Film, Teaser | 2026-12-05 | 2026-12-20 | Karen">${esc(qaText)}</textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="qaParse">Preview</button><span class="mu">or</span><input id="qimg" type="file" accept="image/*"><button class="btn pri" data-a="qaImage">Read image</button></div><div class="mu" style="font-size:12px;margin-top:6px">You can also paste a screenshot here with Cmd/Ctrl + V. Storya reads the orders from it and you review them before adding.</div>${prev}</div>`;
 }
+function lastRv(r){const L=revsOf(r.k,r.id).filter(x=>x.result==='changes'),x=L[L.length-1];return x?` · last: ${x.comments||0} comment${x.comments===1?'':'s'}${x.note?' · '+esc(x.note):''}`:''}
+function selfOf(k,id,row){const L=selfc.filter(x=>k==='part'?x.part_id===id:(x.part_id==null&&x.order_id===(row?row.id:id)));return L[L.length-1]}
+function selfTxt(r){const x=selfOf(r.k,r.id,r.row);return x?`<div class="mu" style="font-size:12px;margin-top:2px">Editor's own check: ${'★'.repeat(x.rating||0)}${'☆'.repeat(5-(x.rating||0))} · ${x.no_more?'says no more comments are needed':'is not sure everything is perfect'}${x.note?' · '+esc(x.note):''}</div>`:''}
+// ----- v0.40: "Before you leave" (proxy, copy, export, render, upload, download) -----
+const HDK=[['proxy','Proxy'],['copy','Copy'],['export','Export'],['render','Render'],['upload','Upload'],['download','Download']];
+let hdAll=false;
+const hdMine=uid=>orders.filter(o=>o.status==='active'&&(o.editor_id===uid||parts.some(p=>p.order_id===o.id&&!p.done&&(p.editor_id===uid||p.finals_editor_id===uid))));
+const hdState=(oid,k)=>(hand.find(h=>h.order_id===oid&&h.kind===k)||{}).state||'';
+const hdPend=o=>HDK.filter(k=>!hdState(o.id,k[0])).length;
+const hdHour=()=>{const h=parseInt(prefs.leave_hour,10);return isNaN(h)?16:h};
+function handoffCard(){
+  if(!me||isClient())return '';
+  if(new Date().getHours()<hdHour())return '';
+  const L=(hdAll&&isMgr()?orders.filter(o=>o.status==='active'):hdMine(me.id));
+  const pend=L.filter(o=>hdPend(o)>0);
+  const head=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">🧳 Before you leave${pend.length?` · ${pend.length}`:''}</h3>${isMgr()?`<button class="btn sm" data-a="hdAll">${hdAll?'Only mine':'Show all orders'}</button>`:''}</div>`;
+  if(!pend.length)return `<div class="card">${head}<div class="mu" style="margin-top:6px">All clear. Nothing is waiting on you. ${L.length?'':'(No orders assigned to you right now.)'}</div></div>`;
+  return `<div class="card" style="border-color:#D2652A">${head}<div class="mu" style="font-size:12px;margin:4px 0 8px">For each order, tap a box once the work is done (✓). Tap again if it is not needed (—). Anyone in the team can do the copy or proxy for you.</div>
+   ${pend.map(o=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><div><b>${esc(otitle(o))}</b> <span class="mu" style="font-size:12px">· ${hdPend(o)} left</span></div><div class="row" style="gap:6px;margin-top:6px">${HDK.map(k=>{const st=hdState(o.id,k[0]);return `<button class="btn sm${st==='done'?' pri':''}" data-a="hdTog" data-o="${o.id}" data-k="${k[0]}" style="${st==='na'?'opacity:.5':''}">${st==='done'?'✓':st==='na'?'—':'☐'} ${k[1]}</button>`}).join('')}</div></div>`).join('')}</div>`;
+}
+function hdCheck(){
+  if(!me||isClient()||offline)return;
+  if(new Date().getHours()<hdHour())return;
+  const k='hd_'+today();let seen=null;try{seen=localStorage.getItem(k)}catch(e){}
+  if(seen)return;
+  const n=hdMine(me.id).filter(o=>hdPend(o)>0).length;
+  try{localStorage.setItem(k,'1')}catch(e){}
+  if(n)notify('Before you leave 🧳',`${n} order${n>1?'s':''} still need a check: proxy, copy, export, render, upload, download.`,'today');
+}
+setInterval(()=>{try{hdCheck()}catch(e){}},60000);
 function reviewCard(){
   const mgr=!!perms.orders_manage,mine=r=>r.reviewer_id?(r.reviewer_id===me.id||mgr):mgr,q=[];
   orders.filter(o=>o.status==='active'&&o.in_review&&!parts.some(p=>p.order_id===o.id)&&mine(o)).forEach(o=>q.push({k:'order',id:o.id,row:o,o,what:(o.kinds||[]).join(' · ')||'Whole order'}));
@@ -1097,8 +1132,8 @@ function reviewCard(){
   const other=r=>!!r.row.reviewer_id&&r.row.reviewer_id!==me.id,mineQ=q.filter(r=>!other(r)),othQ=q.filter(other);
   const rowOf=r=>{
     const n=revsOf(r.k,r.id).length+1,key=r.k+r.id;
-    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><div><b>${esc(otitle(r.o))}</b> <span class="chip" style="background:#a63bc4">${esc(r.what)}</span><div class="mu" style="font-size:12px">${esc(ename(r.row.editor_id))} · review #${n}${r.row.review_note&&n>1?' · last: '+esc(r.row.review_note):''}</div></div><button class="btn sm" data-a="openOrder" data-id="${r.o.id}">Details</button></div>
-     <div class="row" style="margin-top:10px"><input id="rc${key}" type="number" min="0" inputmode="numeric" placeholder="Number of comments" style="width:170px"><input id="rn${key}" placeholder="Note to the editor (optional)" style="flex:1;min-width:180px"><button class="btn sm" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="changes">Needs changes</button><button class="btn sm pri" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="approved">All good → Coloring</button></div></div>`};
+    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><div><b>${esc(otitle(r.o))}</b> <span class="chip" style="background:#a63bc4">${esc(r.what)}</span><div class="mu" style="font-size:12px">${esc(ename(r.row.editor_id))} · review #${n}${lastRv(r)}</div>${selfTxt(r)}</div><button class="btn sm" data-a="openOrder" data-id="${r.o.id}">Details</button></div>
+     <div class="row" style="margin-top:10px"><input id="rc${key}" type="number" min="0" inputmode="numeric" placeholder="Number of comments" style="width:170px"><input id="rn${key}" placeholder="Private note (the editor never sees it)" style="flex:1;min-width:180px"><button class="btn sm" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="changes">Needs changes</button><button class="btn sm pri" data-a="rvDecide" data-k="${r.k}" data-id="${r.id}" data-res="approved">All good → Coloring</button></div></div>`};
   const othRow=r=>`<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);opacity:.75"><div><b>${esc(otitle(r.o))}</b> <span class="chip" style="background:#555">${esc(r.what)}</span><div class="mu" style="font-size:12px">${esc(ename(r.row.editor_id))} · with ${esc(ename(r.row.reviewer_id))}</div></div><div class="row" style="gap:6px"><button class="btn sm" data-a="openOrder" data-id="${r.o.id}">Details</button><button class="btn sm" data-a="rvTake" data-k="${r.k}" data-id="${r.id}">Take over</button></div></div>`;
   return `<div class="card" style="border-color:#5B2BD1">${mineQ.length?`<h3>Waiting for your review · ${mineQ.length}</h3>`+mineQ.map(rowOf).join(''):''}${othQ.length?`<h3 style="margin:${mineQ.length?'18px':'0'} 0 4px;font-size:15px" class="mu">Waiting on others · ${othQ.length}</h3>`+othQ.map(othRow).join(''):''}</div>`;
 }
@@ -1191,7 +1226,7 @@ function myWorkCard(){
   if(!all.length)h+=`<div class="mu">No orders are assigned to you right now.</div>`;
   run.forEach((o,i)=>{if(o.brief_ok===false){h+=`<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head(o,'Finals','#5B2BD1')}${roleLine(o,'order')}${briefBlock(o,'order',o)}</div>`;return}h+=`<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head(o,i?'Up next':'Working on',i?'#4a4a55':'#a63bc4')}${info(o)}<div class="row" style="margin-top:10px"><input id="pr${o.id}" placeholder="Pause reason (e.g. waiting for the groom's files)" style="flex:1"><button class="btn sm" data-a="pause" data-id="${o.id}">Pause</button>${o.stage<=3?`<button class="btn sm pri" data-a="rvOpen" data-k="order" data-id="${o.id}">Ready for review</button>`:o.stage===4?colorBtn('order',o.id):o.stage===5?`<button class="btn sm pri" data-a="adv" data-id="${o.id}" data-d="1">Final watch &amp; quality check</button>`:''}</div>${revTxt('order',o.id)?`<div class="mu" style="font-size:12px;margin-top:6px">${revTxt('order',o.id)}</div>`:''}</div>`});
   held.forEach(o=>{h+=`<div style="padding:12px 0;border-top:1px solid var(--line)">${head(o,'On hold','#D2652A')}${info(o)}<div class="row" style="margin-top:8px;justify-content:space-between"><span>Reason: ${esc(o.hold_reason)}</span><button class="btn sm pri" data-a="resume" data-id="${o.id}">Resume</button></div></div>`});
-  rev.forEach(o=>{h+=`<div style="padding:12px 0;border-top:1px solid var(--line)">${head(o,'In review','#5B2BD1')}${info(o)}<div class="mu" style="margin-top:8px">Waiting for ${esc(ename(o.reviewer_id)||'the manager')} to review (review #${revsOf('order',o.id).length+1}).${o.review_note?' Last note: '+esc(o.review_note):''}</div></div>`});
+  rev.forEach(o=>{h+=`<div style="padding:12px 0;border-top:1px solid var(--line)">${head(o,'In review','#5B2BD1')}${info(o)}<div class="mu" style="margin-top:8px">Waiting for ${esc(ename(o.reviewer_id)||'the manager')} to review (review #${revsOf('order',o.id).length+1}).</div></div>`});
   return h+`</div>`;
 }
 function todayTeam(){
@@ -1215,7 +1250,7 @@ function todayView(){
   const over=s.ms>8*36e5&&(s.st==='working'||s.st==='meeting')?`<div class="banner${ok?' ok':''}">${ok?'Overtime was requested by Mina: this time will be counted.':'You are past your 8 hours to finish your own work. Mina did not request overtime, so it will not be counted.'}</div>`:'';
   let h=k+over+`<div class="card"><h3>My attendance</h3><div class="row" style="justify-content:space-between"><div><div style="font-size:18px">${pill(s.st)}</div><div class="mu" style="margin-top:4px">${s.inAt?'In at '+clock(s.inAt)+' · worked '+dur(s.ms):'Not checked in today'}${qget().length?' · offline entries waiting to sync':''}</div></div><div class="row">${b}</div></div></div>`;
   h=payBanner()+tripBanner()+billBanner()+creqCard()+cpayCard()+cmsgCard()+queueCard()+capCard()+h+tgBox(me.id)+myHoursCard();
-  h+=reviewCard()+requestsCard()+noShowCard()+bonusCard()+myWorkCard()+myPartsCard()+slipCard()+(me.role!=='owner'?perfCard(me.id,'My performance'):'')+helpCard()+leaveCard();
+  h+=handoffCard()+reviewCard()+requestsCard()+noShowCard()+bonusCard()+myWorkCard()+myPartsCard()+slipCard()+(me.role!=='owner'?perfCard(me.id,'My performance'):'')+helpCard()+leaveCard();
   if(perms.attendance_all)h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Team right now</h3><div class="row">${selTools('today')}${sortSel('today',[['name','Name A-Z'],['status','Working first'],['checkin','Earliest check-in'],['hours','Most hours today']])}</div></div>${(VIS.today=todayTeam().map(t=>t.id))&&''}${bulk('today','<button class="btn sm" data-a="bulkOT">Request overtime</button>')}<table><tr><th>${chkAll('today')}</th><th>Name</th><th>Role</th><th>Status</th><th>Check-in</th><th>Today</th><th>Cairo</th><th></th></tr>`+
     todayTeam().map(t=>{const x=stateOf(t.id);return `<tr><td>${chk('today',t.id)}</td><td>${esc(t.name)} ${openOf(t.id).map(r=>`<span title="${esc(reqTitle(r))}" style="font-size:16px">${RK[r.kind][0]}</span>`).join('')}</td><td class="mu">${esc(jobOf(t))}</td><td>${pill(x.st)}</td><td>${x.inAt?clock(x.inAt):'—'}</td><td>${x.inAt?dur(x.ms):'—'}</td><td>${t.role==='owner'?'':ct===t.id?`<input type="date" id="ctd" value="${today()}"> <button class="btn sm pri" data-a="ctSave" data-id="${t.id}">Save</button> <button class="btn sm" data-a="ctOpen" data-id="">Cancel</button>`:`${tripsOf(t.id).map(v=>`<span class="chip" style="background:#2F7090" title="Cairo trip">✈️ ${fdate(v.day)} <a data-a="ctDel" data-id="${v.id}" style="cursor:pointer">✕</a></span> `).join('')}<button class="btn sm" data-a="ctOpen" data-id="${t.id}">✈️ Cairo trip</button>`}</td><td>${(x.st==='working'||x.st==='meeting')&&t.id!==me.id?`<button class="btn sm" data-a="otReq" data-id="${t.id}">Request overtime</button>`:''}</td></tr>`}).join('')+`</table></div>`;
   return h;
@@ -1276,7 +1311,7 @@ function ordersView(){
     const fin=p?(p.handover_from?'Editing by '+ename(p.handover_from)+' · Finals by '+ename(p.editor_id):(p.finals_editor_id?'Finals: '+ename(p.finals_editor_id):'')):(o.handover_from?'Editing by '+ename(o.handover_from):'');
     const dl=act&&info.dl?`<span class="${late?'late':''}">⏱ ${fdate(info.dl)} · ${dueTxt(info)}</span>`:o.status==='delivered'?`Delivered ${o.finished_at?fdate(o.finished_at.slice(0,10)):''}`:'';
     const sh=shotTxt(info);
-    const chips=(p&&p.hold_reason||!p&&o.hold_reason?' <span class="chip" style="background:#D2652A">On hold</span>':'')+(o.priority&&act?' <span class="chip" style="background:#ef5b5b">Priority</span>':'')+((p?p.amends_n:o.amends_n)?` <span class="chip" style="background:#D2652A">Amends ×${p?p.amends_n:o.amends_n}</span>`:'')+(o.status==='delivered'&&!o.billed&&perms.finance?' <span class="chip" style="background:#7FAB3D">To bill</span>':'')+(perms.finance&&!p?' <span class="mu" style="font-size:12px">'+money(price(o))+'</span>':'');
+    const chips=(p&&p.hold_reason||!p&&o.hold_reason?' <span class="chip" style="background:#D2652A">On hold</span>':'')+(o.priority&&act?' <span class="chip" style="background:#ef5b5b">Priority</span>':'')+(o.rush_level&&act?` <span class="chip" style="background:#E0471C" title="The client asked to rush this order and accepted the extra fee">⚡ ${o.rush_level==='fastest'?'Fastest':'Faster'} +${o.rush_pct||0}%</span>`:'')+((p?p.amends_n:o.amends_n)?` <span class="chip" style="background:#D2652A">Amends ×${p?p.amends_n:o.amends_n}</span>`:'')+(o.status==='delivered'&&!o.billed&&perms.finance?' <span class="chip" style="background:#7FAB3D">To bill</span>':'')+(perms.finance&&!p?' <span class="mu" style="font-size:12px">'+money(price(o))+'</span>':'');
     if(compact)return `<span class="row" style="gap:6px">${pa}${pr}</span>`;
     return `<div class="uc${o.priority&&act?' pr':''}"><div class="uck">${chk('orders',o.id)}</div><span class="avs">${e?av(e,34):''}</span><div class="ucm"><div class="uct"><b>${clg(o.client_id,18)}${esc(label)}</b>${o.deposit>0?` <span class="chip" style="background:#7FAB3D" title="Deposit received">💵 ${egp(o.deposit)}</span>`:''}${chips}</div><div class="ucn"><button class="lnk" data-a="openOrder" data-id="${o.id}">${wd?wd+' ':''}${esc(ctitle(o))} · ${esc(cname(o.client_id))}</button>${wd||!mgr?'':` <input type="date" class="wdin" data-wd="${o.id}" title="Set the wedding date">`}</div><div class="mu ucs">${esc(ename(eid))}${fin?' · '+esc(fin):''}${dl?' · '+dl:''}${mgr&&act?` <input type="date" class="wdin" data-dl="${o.id}" value="${o.deadline||''}" title="${o.deadline?'Our deadline (tap to change)':'Set our deadline for the editors'}">`:''}${sh?' · '+esc(sh):''}${revTxt(p?'part':'order',p?p.id:o.id)?' · '+revTxt(p?'part':'order',p?p.id:o.id):''}</div>${act?stageBar(stg):''}</div><div class="uca">${pa}${pr}${del}</div></div>`;
   };
@@ -1417,7 +1452,14 @@ function scopeOf(row,k){return k==='part'?ILBL(row.item):((orders.find(o=>o.id==
 function roleLine(row,k){
   const fin=row.handover_from&&row.stage>=5;
   const phase=fin?`<span class="chip" style="background:#5B2BD1">Finals only</span> Finalize → Upload → Link`:row.stage>=5?`<span class="chip" style="background:#4F7B2B">Finals (you finish it)</span>`:`<span class="chip" style="background:#3F8EB5">Editing</span> receive → cutting → montage → coloring, then you are done`;
-  return `<div style="margin-top:6px">🎯 Your part: <b>${esc(scopeOf(row,k))}</b> · ${phase}</div>`;
+  return `<div style="margin-top:6px">🎯 Your part: <b>${esc(scopeOf(row,k))}</b> · ${phase}</div>${row.stage>=5?fioLine(row,k):''}`;
+}
+// ----- v0.40: Frame.io revisions written by the finalizer (0-4 normal, 5 / 6 / 7+ warning colors) -----
+const FIOC=n=>n==null?'#555':n<=4?'#4F7B2B':n===5?'#D2652A':n===6?'#E0471C':'#C62828';
+const fioChip=n=>n==null?'':`<span class="chip" style="background:${FIOC(n)}" title="Revisions on Frame.io">🎞 Frame.io: ${n}${n>=5?' ⚠':''}</span>`;
+function fioLine(row,k){
+  const v=row.frameio_revs;
+  return `<div class="row" style="margin-top:6px;gap:8px"><span>🎞 Frame.io revisions:</span><select data-fio="${k}|${row.id}"><option value="">Not set</option>${Array.from({length:11},(_,i)=>`<option value="${i}"${v===i?' selected':''}>${i}${i===10?'+':''}</option>`).join('')}</select>${fioChip(v)}</div>`;
 }
 function packageLine(p){
   const others=parts.filter(x=>x.order_id===p.order_id&&x.id!==p.id);
@@ -1444,7 +1486,7 @@ function myPartsCard(){
   if(!mine.length)return '';
   return `<div class="card"><h3>My parts (split orders)</h3>`+mine.map((p,i)=>{
     const o=orders.find(x=>x.id===p.order_id);if(!o||o.status!=='active')return '';
-    const head=`<div class="row" style="justify-content:space-between"><div><span class="chip" style="background:#a63bc4">${esc(ILBL(p.item))}</span> <b style="margin-left:8px">${esc(otitle(o))}</b> <span class="mu">· Stage: ${STAGES[p.stage]}${o.due_date?' · Due '+fdate(o.due_date):''}</span></div><button class="btn sm" data-a="openOrder" data-id="${o.id}">Details &amp; files</button></div>${stageBar(p.stage)}${roleLine(p,'part')}${packageLine(p)}${p.review_note?`<div style="margin-top:6px">↩️ Sent back: ${esc(p.review_note)}</div>`:''}${revTxt('part',p.id)?`<div class="mu" style="font-size:12px;margin-top:4px">${revTxt('part',p.id)}</div>`:''}`+amTxt('part',p.id);
+    const head=`<div class="row" style="justify-content:space-between"><div><span class="chip" style="background:#a63bc4">${esc(ILBL(p.item))}</span> <b style="margin-left:8px">${esc(otitle(o))}</b> <span class="mu">· Stage: ${STAGES[p.stage]}${o.due_date?' · Due '+fdate(o.due_date):''}</span></div><button class="btn sm" data-a="openOrder" data-id="${o.id}">Details &amp; files</button></div>${stageBar(p.stage)}${roleLine(p,'part')}${packageLine(p)}${p.review_note?`<div style="margin-top:6px">↩️ Sent back for changes</div>`:''}${revTxt('part',p.id)?`<div class="mu" style="font-size:12px;margin-top:4px">${revTxt('part',p.id)}</div>`:''}`+amTxt('part',p.id);
     if(p.brief_ok===false)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}${briefBlock(p,'part',o)}</div>`;
     if(p.in_review)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}<div class="mu" style="margin-top:8px">Waiting for ${esc(ename(p.reviewer_id)||'the manager')} to review (review #${revsOf('part',p.id).length+1}).</div></div>`;
     if(p.hold_reason)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}<div class="row" style="margin-top:8px;justify-content:space-between"><span><span class="chip" style="background:#D2652A">On hold</span> ${esc(p.hold_reason)}</span><button class="btn sm pri" data-a="partResume" data-id="${p.id}">Resume</button></div></div>`;
@@ -1532,7 +1574,7 @@ function render(){
   if(document.getElementById('splash')){SPL_PEND=true;return}
   const app=$('#app');
   if(!me){
-    app.innerHTML=`<form class="login" id="lf"><img src="icon-192.png" alt=""><h2>Storya</h2><label class="lbl" for="lu">Username</label><input id="lu" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off"><label class="lbl" for="lp">Secret code</label><div class="pwrap"><input id="lp" type="password" inputmode="numeric" placeholder="Secret code" autocomplete="current-password"><button type="button" class="eye" data-a="pwToggle" aria-label="Show or hide the code" title="Show / hide">👁</button></div><button class="btn pri" style="margin-top:14px">Sign in</button><div id="lerr" class="err">${esc(bootNote)}</div></form>`;
+    app.innerHTML=`<form class="login" id="lf"><img src="icon-192.png" alt=""><h2>Storya</h2><label class="lbl" for="lu">Username</label><input id="lu" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off"><label class="lbl" for="lp">Secret code</label><div class="pwrap"><input id="lp" type="password" placeholder="Secret code" autocapitalize="none" autocorrect="off" autocomplete="current-password"><button type="button" class="eye" data-a="pwToggle" aria-label="Show or hide the code" title="Show / hide">👁</button></div><button class="btn pri" style="margin-top:14px">Sign in</button><div id="lerr" class="err">${esc(bootNote)}</div></form>`;
     return;
   }
   if(isClient()){cqSave();app.innerHTML=portalHtml();return}
@@ -1739,7 +1781,7 @@ function tasksView(){
     rows.sort((a,b)=>st==='done'?cmpS(b.done_at||b.created_at,a.done_at||a.created_at):((b.priority==='high')-(a.priority==='high'))||cmpS(a.due||'9999',b.due||'9999'));
     return `<div class="tkcol"><div class="tkh" style="border-top:3px solid ${color}"><b>${title}</b><span class="chip">${rows.length}</span></div>${rows.map(x=>{
       const u=tm(x.user_id),o=orders.find(y=>y.id===x.order_id),late=x.due&&st!=='done'&&x.due<today();
-      return `<div class="tkc${x.priority==='high'?' hi':''}"><div>${x.priority==='high'?'🔥 ':''}${esc(x.title)}</div>
+      return `<div class="tkc${x.priority==='high'?' hi':''}"><div>${x.priority==='high'?'🔥 ':''}${esc(x.title)}</div>${tcom.filter(c=>c.task_id===x.id).map(c=>`<div style="margin-top:4px;padding:5px 8px;border-radius:8px;background:#2a1633;font-size:12px">💬 <b>${esc(ename(c.from_id))}</b>: ${esc(c.body)}</div>`).join('')}
        <div class="mu" style="font-size:12px;margin-top:4px">${who==='all'&&u?esc(u.name)+' · ':''}${o?esc(otitle(o))+' · ':''}${x.due?`<span class="${late?'late':''}">${late?'Late · ':'Due '}${fdate(x.due)}</span>`:''}</div>
        <div class="row" style="gap:4px;margin-top:8px">${st==='todo'?`<button class="btn sm pri" data-a="tkMove" data-id="${x.id}" data-s="doing">▶ Start</button>`:''}${st==='doing'?`<button class="btn sm" data-a="tkMove" data-id="${x.id}" data-s="todo">◀</button><button class="btn sm pri" data-a="tkMove" data-id="${x.id}" data-s="done">✔ Done</button>`:''}${st==='done'?`<button class="btn sm" data-a="tkMove" data-id="${x.id}" data-s="todo">↩ Reopen</button>`:''}<span style="flex:1"></span>${adm||x.user_id===me.id?`<button class="btn sm" data-a="tkDel" data-id="${x.id}" title="Delete">🗑</button>`:''}</div></div>`}).join('')||'<div class="mu" style="font-size:13px;padding:8px">Nothing here</div>'}</div>`};
   const strip=adm?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px"><button class="btn sm${who==='all'?' pri':''}" data-a="tkWho" data-id="all">Everyone</button>${people.map(t=>`<button class="btn sm${who===t.id?' pri':''}" data-a="tkWho" data-id="${t.id}">${esc(t.id===me.id?'Me':t.name)} · ${tasks.filter(x=>x.user_id===t.id&&tkSt(x)!=='done').length}</button>`).join('')}</div>`:'';
@@ -1756,6 +1798,24 @@ function teamStrip(){
   const L=team.filter(t=>t.active).sort((a,b)=>(b.role==='owner')-(a.role==='owner')||cmpS(a.name,b.name));
   return `<div class="mu" style="font-size:12px;margin-bottom:6px">Click a person to open everything about them</div><div class="strip">${L.map(t=>clip(t)).join('')}</div>`;
 }
+let tpAll=null,tpCm=null;
+async function tpLoad(uid){
+  try{const q=await sb.from('tasks').select('*').eq('user_id',uid).order('day',{ascending:false}).order('id',{ascending:false}).limit(400);tpAll=q.error?[]:(q.data||[])}catch(e){tpAll=[]}
+  try{const q=await sb.from('task_comments').select('*').order('id');if(!q.error)tcom=q.data||[]}catch(e){}
+  render();
+}
+function tpTaskHist(t){
+  const adm=!!perms.team||isMgr(),isMe=t.id===me.id;
+  if(tpAll===null)return '<h3 style="margin:18px 0 8px">Tasks</h3><div class="mu">Loading…</div>';
+  const days=[...new Set(tpAll.map(x=>x.day))];
+  const one=y=>{const cs=tcom.filter(c=>c.task_id===y.id),o=orders.find(z=>z.id===y.order_id);
+    return `<div style="padding:6px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><div>${y.done===false?'⏳':y.kind==='planned'?'✅':'🔀'} ${esc(y.title)}${o?` <span class="mu" style="font-size:12px">· ${esc(otitle(o))}</span>`:''}${y.retro?' <span class="chip" style="background:#5B2BD1">added later</span>':''}</div>${adm&&!isMe?`<button class="btn sm" data-a="tpCmOpen" data-id="${y.id}" title="Send a comment about this task">💬</button>`:''}</div>
+     ${cs.map(c=>`<div style="margin:4px 0 0 22px;padding:6px 10px;border-radius:8px;background:#2a1633;font-size:13px"><b>${esc(ename(c.from_id))}</b> · <span class="mu">${agoT(c.created_at)}</span><br>${esc(c.body)}</div>`).join('')}
+     ${tpCm===y.id?`<div class="row" style="margin:6px 0 0 22px;flex-wrap:nowrap"><input id="tpcm" placeholder="Write your comment" style="flex:1"><button class="btn sm pri" data-a="tpCmSend" data-id="${y.id}">Send</button></div>`:''}</div>`};
+  const form=isMgr()&&!isMe?`<div style="border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:10px"><b>Add past work</b><div class="mu" style="font-size:12px;margin-bottom:6px">Something ${esc(t.name)} did that was never logged. It counts in the performance and the monthly ✓ boxes only. It does not touch any money.</div>
+    <div class="row" style="gap:6px"><input id="rtd" type="date" value="${today()}" max="${today()}"><input id="rtt" placeholder="What was done" style="flex:2;min-width:160px"><select id="rto"><option value="">No order</option>${orders.map(o=>`<option value="${o.id}">${esc(otitle(o))}</option>`).join('')}</select><select id="rti"><option value="">Not a deliverable</option>${ITEMS.map(i=>`<option value="${i[0]}">${esc(i[1])}</option>`).join('')}</select><button class="btn sm pri" data-a="tpRetro" data-id="${t.id}">Add &amp; mark done</button></div></div>`:'';
+  return `<h3 style="margin:18px 0 8px">Tasks · ${tpAll.length}</h3>${form}${days.length?days.slice(0,45).map(d=>`<div style="margin-top:12px"><b style="font-size:13px">${d===today()?'Today':fdate(d)}</b><span class="mu" style="font-size:12px"> · ${tpAll.filter(y=>y.day===d).length}</span>${tpAll.filter(y=>y.day===d).map(one).join('')}</div>`).join(''):'<div class="mu">No tasks yet.</div>'}`;
+}
 function personModal(){
   const t=tm(tpd);if(!t){tpd=null;return ''}
   const x=stateOf(t.id),isMe=t.id===me.id;
@@ -1766,7 +1826,7 @@ function personModal(){
   return `<div class="modal"><div style="width:860px;max-width:94vw"><div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:nowrap"><div class="row" style="gap:16px;flex-wrap:nowrap">${av(t,96)}<div><h3 style="margin:0;font-size:22px">${esc(t.name)}</h3><div class="mu">${esc(jobOf(t))}</div><div style="margin-top:6px">${pill(x.st)}</div>${perms.team&&t.role!=='owner'?`<div style="margin-top:8px"><button class="btn sm" data-a="toggleReviewer" data-id="${t.id}">${t.reviewer?'✓ Can review':'Can review: off'}</button></div>`:''}${isMe?`<label class="btn sm" style="margin-top:8px;display:inline-block;cursor:pointer">📷 ${t.photo?'Change my photo':'Upload my photo'}<input type="file" accept="image/*" data-photo="1" hidden></label>`:''}</div></div><button class="btn sm" data-a="tpClose">Close</button></div>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:16px">${f('Login',esc(t.username))}${f('Shift starts',(t.shift_start||'11:00').slice(0,5))}${f('Checked in',x.inAt?clock(x.inAt):'—')}${f('Worked today',x.inAt?dur(x.ms):'—')}${f('Status',t.active?'Active':'Disabled')}${perms.finance&&s0?f('Monthly salary',money(s0.amount)):''}</div>
    ${pfBlock(t)}<h3 style="margin:8px 0">Working on now · ${work.length}</h3>${work.length?`<table>${work.map(w=>`<tr><td><b>${esc(otitle(w.o))}</b><div class="mu" style="font-size:12px">${esc(w.l)}</div></td><td><span class="chip" style="background:${COL[w.st]}">${STAGES[w.st]}</span></td><td class="${w.o.due_date&&w.o.due_date<today()?'late':''}">${fdate(w.o.due_date)}</td></tr>`).join('')}</table>`:'<div class="mu">Nothing assigned.</div>'}
-   <h3 style="margin:18px 0 8px">Tasks today · ${tk.length} <button class="btn sm" data-a="tpTasks" data-id="${t.id}" style="margin-left:8px">All tasks</button></h3>${tk.length?tk.map(y=>`<div>${y.kind==='planned'?'✅':'🔀'} ${esc(y.title)}</div>`).join(''):'<div class="mu">None logged yet today.</div>'}
+   ${tpTaskHist(t)}
    ${t.role!=='owner'?`<div style="margin-top:16px">${perfCard(t.id,'Performance')}</div>`:''}</div></div>`;
 }
 async function setPhoto(f){
@@ -1805,20 +1865,26 @@ function labelTables(){
 
 
 // ---------- v0.20: choose a reviewer, count review rounds and comments ----------
+let selfc=[],hand=[],tcom=[];
+const canRv=()=>!!(me&&(perms.orders_manage||me.reviewer||me.role==='owner'));
 const revsOf=(k,id)=>revs.filter(r=>k==='part'?r.part_id===id:(r.part_id==null&&r.order_id===id)).sort((a,b)=>a.round-b.round);
 const reviewers=()=>team.filter(t=>t.active&&t.id!==me.id&&(t.reviewer||t.role==='owner'));
-const revTxt=(k,id)=>{const L=revsOf(k,id);return L.length?`${L.length} review${L.length>1?'s':''} · comments: ${L.map(r=>r.result==='approved'?'✓':r.comments).join(' → ')}`:''};
+const revTxt=(k,id)=>{const L=revsOf(k,id);return L.length&&canRv()?`${L.length} review${L.length>1?'s':''} · comments: ${L.map(r=>r.result==='approved'?'✓':r.comments).join(' → ')}`:''};
 function rvModal(){
   const row=rowOf(rv.k,rv.id);if(!row){rv=null;return ''}
   const o=rv.k==='part'?orders.find(x=>x.id===row.order_id):row,L=reviewers(),n=revsOf(rv.k,rv.id).length;
   return `<div class="modal"><div style="width:520px;max-width:94vw"><h3 style="margin-top:0">Who should review it?</h3><div class="mu" style="margin-bottom:14px">${esc(otitle(o))} · <b>${esc(scopeOf(row,rv.k))}</b> · review #${n+1}</div>
+   <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px"><b>Your own check first</b><div class="mu" style="font-size:12px;margin:2px 0 8px">How good is your work right now? Be honest. Only the reviewer and the Admin see this.</div>
+    <div class="row" style="gap:4px">${[1,2,3,4,5].map(i=>`<button class="btn sm${(rv.rate||0)>=i?' pri':''}" data-a="rvStar" data-v="${i}" style="font-size:18px;padding:4px 10px">★</button>`).join('')}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" ${rv.nomore?'checked':''} onchange="rv.nomore=this.checked"> I checked everything. I don't expect more comments.</label>
+    <input placeholder="Anything the reviewer should know (optional)" value="${esc(rv.note||'')}" oninput="rv.note=this.value" style="width:100%;margin-top:8px"></div>
    ${L.length?L.map(t=>`<button class="btn" style="display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:10px 14px" data-a="rvPick" data-id="${t.id}">${av(t,34)}<b>${esc(dname(t))}</b></button>`).join(''):'<div class="banner">No reviewers are set up yet. Ask the Admin to switch on "Can review" for someone in the Team tab.</div>'}
    <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn" data-a="rvClose">Cancel</button></div></div></div>`;
 }
 function reviewTable(uid){
   const tg=new Map();revs.filter(r=>r.editor_id===uid).forEach(r=>{const k=(r.part_id||'o')+'-'+r.order_id;(tg.get(k)||tg.set(k,[]).get(k)).push(r)});
   const L=[...tg.values()].map(a=>a.sort((x,y)=>x.round-y.round)).sort((a,b)=>cmpS(b[b.length-1].created_at,a[a.length-1].created_at)).slice(0,12);
-  if(!L.length)return '';
+  if(!L.length||!canRv())return '';
   return `<h3 style="margin:16px 0 6px;font-size:15px">Reviews by order</h3><table><tr><th>Order</th><th>Deliverable</th><th>Reviews</th><th>Comments in each review</th></tr>${L.map(a=>{const r=a[0],o=orders.find(x=>x.id===r.order_id),p=r.part_id?parts.find(x=>x.id===r.part_id):null;
     return `<tr><td>${o?esc(otitle(o)):'#'+r.order_id}</td><td>${p?esc(ILBL(p.item)):'—'}</td><td>${a.length}</td><td>${a.map(x=>x.result==='approved'?'<span style="color:#9bd16b">✓ approved</span>':x.comments).join(' → ')}</td></tr>`}).join('')}</table>`;
 }
@@ -1828,7 +1894,8 @@ const skl=s=>(s||'').split(/[,،\n;]/).map(x=>x.trim()).filter(Boolean);
 const amLast=(k,id)=>amends.filter(x=>k==='part'?x.part_id===id:(x.part_id==null&&x.order_id===id)).slice(-1)[0];
 const amTxt=(k,id)=>{const a=amLast(k,id);if(!a)return '';
   if(k==='part'){const p=parts.find(x=>x.id===id);if(!p||p.done)return ''}else{const o=orders.find(x=>x.id===id);if(!o||o.status!=='active')return ''}
-  return `<div class="amnote">↩ Amends #${a.round}: ${esc(a.details)}</div>`};
+  const ex=a.extra?` <span class="chip" style="background:#C62828">EXTRA</span>${isMgr()?` <label class="mu" style="font-size:12px">Price <input type="number" min="0" data-xp="${a.id}" value="${a.extra_price==null?'':a.extra_price}" style="width:80px"></label>`:(a.extra_price!=null?'':'')}`:'';
+  return `<div class="amnote">↩ Amends #${a.round}: ${esc(a.details)}${ex}</div>`};
 const amCand=(o,part)=>{const ps=parts.filter(p=>p.order_id===o.id);
   const ids=part?[part.finals_editor_id,part.editor_id,part.handover_from]:(ps.length?ps.flatMap(p=>[p.finals_editor_id,p.editor_id,p.handover_from]):[o.editor_id,o.handover_from]);
   return [...new Set(ids.filter(Boolean))].map(tm).filter(Boolean)};
@@ -2061,7 +2128,7 @@ function secView(){
    <div class="card"><h3>Today's timeline</h3>${TL.length?TL.map(x=>`<div class="apr"><div><b>${hm12(x.t)}</b> · ${x.h}</div>${x.t<hhmm(nm)?'<span class="mu">passed</span>':''}</div>`).join(''):'<div class="mu">No appointments or reminders today.</div>'}<div style="margin-top:10px"><button class="btn sm" data-a="tab" data-t="sched">Open My schedule</button></div></div>
    <div class="card"><h3>Needs you · ${its.length}</h3>${its.map((x,i)=>`<div class="apr"><div>${i+1}. ${x.icon} ${esc(x.text)}</div><button class="btn sm" data-a="tab" data-t="${x.tab}">Open</button></div>`).join('')||'<div class="mu">All clear.</div>'}</div>
    ${absent.length?`<div class="card"><h3>Not checked in yet</h3>${absent.map(t=>`<div>${av(t,24)} ${esc(dname(t))} <span class="mu">· shift ${hhmm(shiftOf(t))}</span></div>`).join('')}</div>`:''}
-   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Office capacity: from <input type="number" min="1" max="200" data-pref="cap_min" value="${prefNum('cap_min',20)}" style="width:70px"> to <input type="number" min="1" max="200" data-pref="cap_max" value="${prefNum('cap_max',30)}" style="width:70px"> orders a month</label><label class="mu">Rush fee: faster <input type="number" min="0" max="200" data-pref="fee_fast" value="${prefNum('fee_fast',20)}" style="width:70px">% · fastest <input type="number" min="0" max="200" data-pref="fee_fastest" value="${prefNum('fee_fastest',40)}" style="width:70px">%</label><label class="mu">Buddy actions <select data-prefs="buddy_acts"><option value="1"${buddyOn()?' selected':''}>On</option><option value="0"${buddyOn()?'':' selected'}>⛔ Stopped for everyone</option></select></label><label class="mu">Celebration sound link <input type="url" data-prefs="celebrate_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.celebrate_sound||'')}" style="width:210px"></label><label class="mu">Party song link <input type="url" data-prefs="party_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.party_sound||'')}" style="width:210px"></label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label></div>
+   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Office capacity: from <input type="number" min="1" max="200" data-pref="cap_min" value="${prefNum('cap_min',20)}" style="width:70px"> to <input type="number" min="1" max="200" data-pref="cap_max" value="${prefNum('cap_max',30)}" style="width:70px"> orders a month</label><label class="mu">Rush fee: faster <input type="number" min="0" max="200" data-pref="fee_fast" value="${prefNum('fee_fast',20)}" style="width:70px">% · fastest <input type="number" min="0" max="200" data-pref="fee_fastest" value="${prefNum('fee_fastest',40)}" style="width:70px">%</label><label class="mu">Buddy actions <select data-prefs="buddy_acts"><option value="1"${buddyOn()?' selected':''}>On</option><option value="0"${buddyOn()?'':' selected'}>⛔ Stopped for everyone</option></select></label><label class="mu">Celebration sound link <input type="url" data-prefs="celebrate_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.celebrate_sound||'')}" style="width:210px"></label><label class="mu">Party song link <input type="url" data-prefs="party_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.party_sound||'')}" style="width:210px"></label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label><label class="mu">"Before you leave" reminder from (hour, 0-23) <input type="number" min="0" max="23" step="1" data-pref="leave_hour" value="${hdHour()}" style="width:70px"></label><button class="btn" data-a="exportAll">💾 Download a backup of everything</button></div>
    <div class="mu" style="font-size:12px;margin-top:8px">Deadline = the day you received the order + the working days of the deliverable (set in Price lists) + the safety days. Fridays are not counted. You can still set a manual deadline inside any order.</div></div>`;
 }
 // ----- reminders tab + own events -----
@@ -2215,7 +2282,7 @@ const KLBL={logo:'Logo',colors:'Colors',reference:'Reference',other:'Other'};
 let asKind='logo';
 function ptMe(){
   const m=portal.me||{},as=m.assets||[];
-  return `<div class="pt-box info"><b>🏷 Your logo</b><div class="row" style="gap:12px;margin-top:10px;align-items:center">${m.logo?`<img src="${esc(LOGOU(m.logo))}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover">`:'<span class="mu">No logo yet</span>'}<label class="btn sm" style="cursor:pointer">${m.logo?'Change logo':'Upload logo'}<input type="file" accept="image/*" onchange="A.myLogo(this)" style="display:none"></label></div></div>
+  return `<div class="pt-box info" style="margin-bottom:12px"><b>🔑 Change my secret code</b><div class="mu" style="font-size:13px;margin:4px 0 8px">Pick a new code (at least 8 characters). Only you will know it.</div><div class="row" style="gap:8px"><input id="cc1" type="password" placeholder="New code" autocomplete="new-password"><input id="cc2" type="password" placeholder="Type it again" autocomplete="new-password"><button class="btn pri" data-a="cCodeSave">Save</button></div></div>`+`<div class="pt-box info"><b>🏷 Your logo</b><div class="row" style="gap:12px;margin-top:10px;align-items:center">${m.logo?`<img src="${esc(LOGOU(m.logo))}" alt="" style="width:64px;height:64px;border-radius:12px;object-fit:cover">`:'<span class="mu">No logo yet</span>'}<label class="btn sm" style="cursor:pointer">${m.logo?'Change logo':'Upload logo'}<input type="file" accept="image/*" onchange="A.myLogo(this)" style="display:none"></label></div></div>
   <div class="pt-box info" style="margin-top:12px"><b>🎨 Your brand and references</b><div class="mu" style="font-size:13px;margin:4px 0 10px">Add links to your logo files, brand colors, and any video you want us to match.</div>
    <div class="row" style="gap:6px;flex-wrap:wrap"><select id="asK" onchange="asKind=this.value"><option value="logo"${asKind==='logo'?' selected':''}>Logo files</option><option value="colors"${asKind==='colors'?' selected':''}>Brand colors</option><option value="reference"${asKind==='reference'?' selected':''}>Reference video</option><option value="other"${asKind==='other'?' selected':''}>Other</option></select><input id="asL" placeholder="Name (optional)" style="flex:1;min-width:120px"><input id="asU" placeholder="https://" style="flex:2;min-width:180px"><button class="btn pri" data-a="caAdd">Add</button></div>
    ${as.map(a=>`<div class="row" style="gap:8px;margin-top:8px"><span class="chip">${KLBL[a.kind]||'Other'}</span><a href="${esc(/^https?:\/\//i.test(a.url)?a.url:'about:blank')}" target="_blank" rel="noopener">${esc(a.label||a.url)}</a><button class="btn sm" data-a="caDel2" data-id="${a.id}">✕</button></div>`).join('')}</div>
@@ -2422,7 +2489,7 @@ function estFor(rows){
   // delivery windows count from the day the first editor becomes free (the client never sees the studio's capacity)
   const free=addWorkFrom(today(),Math.ceil(L.length?Math.min(...L.map(x=>+x.all||0)):0));
   const w=(a,b)=>({from:addWorkFrom(free,a),to:addWorkFrom(free,b)});
-  return {days,normal:w(5,10),fast:w(3,5),fastest:w(2,3),fee:{fast:nOr(ld.fee_fast,20),fastest:nOr(ld.fee_fastest,40)}};
+  return {days,normal:w(7,15),fast:w(4,7),fastest:w(3,3),fee:{fast:nOr(ld.fee_fast,20),fastest:nOr(ld.fee_fastest,40)}};
 }
 function speedBox(){
   const e=estFor(cqItems()),sp=cq.speed||'normal';
@@ -2540,7 +2607,7 @@ function celebrate(title,total,rounds){
   if(document.getElementById('cel'))return;
   const C=['#8e1fa8','#5b2fd0','#2b8cee','#7fab3f','#d2622a','#e8b34a'];
   const conf=Array.from({length:80},(_,i)=>`<i style="left:${Math.random()*100}%;background:${C[i%6]};animation-delay:${(Math.random()*1.6).toFixed(2)}s;animation-duration:${(2.6+Math.random()*2.2).toFixed(2)}s"></i>`).join('');
-  const msg=total>0?`You handled <b>${total}</b> edit${total===1?'':'s'}${rounds>1?' over '+rounds+' rounds':''}.<br>Well done, now go and take another one!`:`Approved with <b>zero</b> comments.<br>Clean work, now go and take another one!`;
+  const msg=rounds>0?`Approved after ${rounds+1} rounds.<br>Well done, now go and take another one!`:`Approved on the first review.<br>Clean work, now go and take another one!`;
   const el=document.createElement('div');el.id='cel';
   el.innerHTML=`<div class="cel-conf">${conf}</div><div class="cel-card"><canvas id="cel_cv" width="24" height="44"></canvas><div class="cel-t">Alf mabrouk! 🎉</div><div class="cel-b">${msg}</div><div class="cel-s">${esc(title)}</div><button class="btn pri" id="cel_ok">Thanks!</button></div>`;
   document.body.appendChild(el);
@@ -3269,11 +3336,12 @@ function portalOrder(o){
   const tl=act.length?`<details class="pt-tl"><summary>Activity · ${act.length}</summary>${act.slice(0,8).map(a=>`<div><i></i><span>${esc(CL[Math.min(7,a.stage||0)])}</span><small class="mu">${fdt(a.at)}</small></div>`).join('')}</details>`:'';
   const title=[o.wedding_date?dmy(o.wedding_date):'',o.title].filter(Boolean).join(' ');
   const amb=(()=>{
-    const hist=(o.amends||[]).map(a=>`<div class="pt-rp me"><span class="mu">Change request #${a.round} · ${agoT(a.at)}</span><div>${esc((a.body||'').replace('[From the client] ',''))}</div></div>`).join('');
+    const exs=((portal.extra||{}).extra||[]).filter(e=>e.order_id===o.id);
+    const hist=(o.amends||[]).map(a=>`<div class="pt-rp me"><span class="mu">Change request #${a.round} · ${agoT(a.at)}</span><div>${esc((a.body||'').replace(/^\[From the client(?:'s client)?\] /,''))}</div></div>`).join('')+(exs.length?`<div class="pt-rp" style="border-color:#C62828"><b>Extra round</b><div class="mu" style="font-size:12px">${exs.map(e=>e.price!=null?`One extra round is priced at ${money(e.price)}.`:'One extra round is priced separately. We will tell you the price.').join(' ')}</div></div>`:'');
     const form=done?`<div class="pt-box need" style="margin-top:12px"><b>Need a change?</b><div class="mu" style="font-size:12px;margin:4px 0 8px">Tell us what to change and the team starts right away.</div>${ps.length>1?`<select id="cap${o.id}" style="width:100%;margin-bottom:8px">${ps.map(p=>`<option value="${p.id}">${esc(p.label||ILBL(p.item)||'')}</option>`).join('')}</select>`:''}${amForm(o.id)}<button class="btn pri" style="margin-top:12px;width:100%" data-a="cAmSend" data-id="${o.id}" data-p="${ps.length===1?ps[0].id:''}">Send my changes</button></div>`:'';
     return (hist?`<div class="pt-box info" style="margin-top:12px"><b>↩ Your change requests</b>${hist}</div>`:'')+form;
   })();
-  return `<div class="pt-card" id="pto${o.id}"><div class="pt-top"><div>${ring(pct,done)}</div><div style="flex:1;min-width:200px"><div class="pt-t">${esc(title)}</div><div class="pt-when${late?' late':''}">${esc(when)}${late?' · a little behind, we will keep you posted':''}</div><div style="margin-top:8px"><button class="btn sm" data-a="cqOpen" data-o="${o.id}">➕ Add to this order</button></div></div></div>
+  return `<div class="pt-card" id="pto${o.id}"><div class="pt-top"><div>${ring(pct,done)}</div><div style="flex:1;min-width:200px"><div class="pt-t">${esc(title)}</div><div class="pt-when${late?' late':''}">${esc(when)}${late?' · a little behind, we will keep you posted':''}</div><div style="margin-top:8px"><button class="btn sm" data-a="cqOpen" data-o="${o.id}">➕ Add to this order</button>${rushBtn(o,done)}</div>${rushPanel(o)}</div></div>
    ${live}${stat}<div class="pt-steps">${steps}</div>${dls}${dvPanel(o,ps)}
    ${need.length?`<div class="pt-box need"><b>📌 We need from you</b>${need.map(n=>`<div>${esc(n.body)}</div>`).join('')}</div>`:''}
    ${ptx}
@@ -3284,9 +3352,28 @@ const amx={},AMCATS=['Music','Colors','Cutting / pacing','Titles / text','Add sh
 let msx={files:[]};
 const amg=id=>amx[id]||(amx[id]={cats:[],pts:[{t:'',x:''}],links:[''],files:[]});
 const fileChips=(L,fn)=>L.map((f,i)=>`<span class="chip" style="gap:6px">📎 ${esc(f.name.slice(0,26))}<b style="cursor:pointer" onclick="${fn}(${i})">×</b></span>`).join(' ');
+const AMLIM={client:3,end_client:1};
+function amUsed(id,src){const L=((portal.extra||{}).amc||[]).filter(x=>x.order_id===id&&x.src===src);return L.reduce((m,x)=>Math.max(m,+x.n||0),0)}
+function rushState(o){return (((portal.extra||{}).rush)||[]).find(x=>x.order_id===o.id)}
+function rushBtn(o,done){
+  if(done)return '';const r=rushState(o);
+  if(r&&r.level==='fastest')return ` <span class="pt-ok">⚡ Fastest</span>`;
+  return ` <button class="btn sm" data-a="rushOpen" data-o="${o.id}">⚡ ${r?'Rush even more':'Rush this order'}</button>${r?` <span class="pt-ok">⚡ Faster</span>`:''}`;
+}
+function rushPanel(o){
+  if(window.rushO!==o.id)return '';
+  const pf=+((portal.load||{}).fee_fast)||20,pt=+((portal.load||{}).fee_fastest)||40,r=rushState(o);
+  const W=(portal.load||{}).windows||{};
+  const opt=(v,t,d,pc)=>`<button class="btn${window.rushL===v?' pri':''}" data-a="rushPick" data-v="${v}" style="display:block;width:100%;text-align:left;margin-top:6px"><b>${t}</b> · ${d}<br><span class="mu" style="font-size:12px">Extra fee: +${pc}% of the order price</span></button>`;
+  return `<div class="pt-box need" style="margin-top:10px"><b>⚡ Rush this order</b><div class="mu" style="font-size:12px;margin:4px 0">Choose how fast you need it. The extra fee is added to this order.</div>${r?'':opt('fast','Faster','about 4 to 7 working days',pf)}${opt('fastest','Fastest','about 3 working days',pt)}
+   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-a="rushClose">Cancel</button><button class="btn pri" data-a="rushGo"${window.rushL?'':' disabled'}>Confirm and rush it</button></div></div>`;
+}
 function amForm(id){
-  const s=amg(id);
-  return `<div class="lbl" style="margin-top:6px">What is it about? (tap all that apply)</div><div class="row" style="gap:6px;flex-wrap:wrap">${AMCATS.map(c=>`<button type="button" class="btn sm${s.cats.includes(c)?' pri':''}" data-a="amCat" data-id="${id}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  const s=amg(id);s.src=s.src||'client';
+  const used=amUsed(id,s.src),lim=AMLIM[s.src],ex=used>=lim;
+  return `<div class="lbl" style="margin-top:6px">Who asked for this change?</div><div class="row" style="gap:6px"><button type="button" class="btn sm${s.src==='client'?' pri':''}" data-a="amSrc" data-id="${id}" data-v="client">Me</button><button type="button" class="btn sm${s.src==='end_client'?' pri':''}" data-a="amSrc" data-id="${id}" data-v="end_client">My own client</button></div>
+  <div class="mu" style="font-size:12px;margin-top:6px;${ex?'color:#ff8a80':''}">${ex?'⚠ This will be an <b>extra</b> round, priced separately. We will tell you the price.':`Included: up to 3 rounds from you and 1 round from your own client. Used so far: ${used} of ${lim}.`}</div>
+  `+`<div class="lbl" style="margin-top:6px">What is it about? (tap all that apply)</div><div class="row" style="gap:6px;flex-wrap:wrap">${AMCATS.map(c=>`<button type="button" class="btn sm${s.cats.includes(c)?' pri':''}" data-a="amCat" data-id="${id}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
   <div class="lbl" style="margin-top:12px">Your points, one by one</div>
   ${s.pts.map((p,i)=>`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:nowrap;align-items:flex-start"><input value="${esc(p.t)}" placeholder="Time, e.g. 02:15" oninput="amg(${id}).pts[${i}].t=this.value" style="width:110px;flex:none"><textarea rows="2" placeholder="What should change here?" oninput="amg(${id}).pts[${i}].x=this.value" style="flex:1;min-width:0">${esc(p.x)}</textarea>${s.pts.length>1?`<button type="button" class="btn sm" data-a="amDelPt" data-id="${id}" data-i="${i}">✕</button>`:''}</div>`).join('')}
   <button type="button" class="btn sm" style="margin-top:8px" data-a="amAddPt" data-id="${id}">+ Add another point</button>
@@ -3517,7 +3604,8 @@ function bonusCard(){
 async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){toast('Something went wrong: '+(e.message||e))}finally{busy=false}}
 const reload=async()=>{await loadAll();render()};
 async function createUser(name,user,role,job){
-  const code=String(Math.floor(100000+Math.random()*900000));
+  let code=String(Math.floor(100000+Math.random()*900000));
+  if(role==='client'){const al='abcdefghjkmnpqrstuvwxyz23456789',u=new Uint32Array(10);crypto.getRandomValues(u);code=Array.from(u,x=>al[x%al.length]).join('')}
   const tmp=createClient(CFG.url,CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   const {data,error}=await tmp.auth.signUp({email:EM(user),password:code});
   if(error||!data.user||!(data.user.identities||[]).length)throw new Error('Login name "'+user+'" already exists or sign-up failed');
@@ -3924,11 +4012,14 @@ const A={
     toast('Profile saved ✓');await reload();
   },
   // ----- reviews: choose the reviewer, count rounds and comments -----
-  rvOpen:t=>{rv={k:t.dataset.k,id:+t.dataset.id};render()},
+  rvOpen:t=>{rv={k:t.dataset.k,id:+t.dataset.id,rate:0,nomore:false,note:''};render()},
+  rvStar:t=>{rv.rate=+t.dataset.v;render()},
   rvClose:()=>{rv=null;render()},
   async rvPick(t){
     if(!(t.__amr)&&amrGate('rvPick',rv.k,rv.id,t))return;
+    if(!rv.rate)return toast('Give your own work a rating first (tap the stars)');
     const row=rowOf(rv.k,rv.id),rid=t.dataset.id,o=rv.k==='part'?orders.find(x=>x.id===row.order_id):row,n=revsOf(rv.k,rv.id).length+1;
+    try{await sb.from('self_checks').insert({order_id:o.id,part_id:rv.k==='part'?row.id:null,rating:rv.rate,no_more:!!rv.nomore,note:(rv.note||'').trim()||null})}catch(e){}
     const {error}=await sb.from(rv.k==='part'?'order_parts':'orders').update({in_review:true,reviewer_id:rid,review_note:null,hold_reason:null}).eq('id',row.id);
     if(error)return toast('Not allowed: '+error.message+' (run SQL 011 first)');
     await logPerf('review',row.editor_id,o,rv.k==='part'?row.id:null,{item:row.item,round:n});
@@ -3942,9 +4033,9 @@ const A={
     if(res==='changes'&&c<1)return toast('Write how many comments you left (at least 1)');
     const {data,error}=await sb.rpc('do_review',{p_part:k==='part'?id:null,p_order:o.id,p_result:res,p_comments:res==='changes'?c:0,p_note:note});
     if(error)return toast('Could not save: '+error.message+' (run SQL 011 first)');
-    await logPerf(res==='approved'?'approved':'sent_back',row.editor_id,o,k==='part'?id:null,{item:row.item,comments:c,round:data&&data.round});
+    await logPerf(res==='approved'?'approved':'sent_back',row.editor_id,o,k==='part'?id:null,{item:row.item,round:data&&data.round});
     const lbl=k==='part'?ILBL(row.item)+' of ':'';
-    if(row.editor_id&&row.editor_id!==me.id)await tell([row.editor_id],res==='approved'?`"${o.title}" · ${lbl.replace(' of ','')||'the order'} passed review #${data&&data.round}. Go on with Coloring.`:`${dname(me)} left ${c} comment${c>1?'s':''} on ${lbl}"${o.title}" (review #${data&&data.round})${note?': '+note:''}`);
+    if(row.editor_id&&row.editor_id!==me.id)await tell([row.editor_id],res==='approved'?`"${o.title}" · ${lbl.replace(' of ','')||'the order'} passed review #${data&&data.round}. Go on with Coloring.`:`${lbl?lbl.replace(' of ','')+' of ':''}"${o.title}" came back from review (review #${data&&data.round}). Ask ${dname(me)} if you need details.`);
     toast(res==='approved'?'Approved. It moves to Coloring.':'Sent back to the editor');
     await reload();
   },
@@ -4021,7 +4112,45 @@ const A={
     await saveTasks(rows);await punch('out');
   },
   tsel:t=>{tsel=t.dataset.id;render()},
-  tpOpen:t=>{tpd=t.dataset.id;render()},
+  tpOpen:t=>{tpd=t.dataset.id;tpAll=null;tpCm=null;render();tpLoad(tpd)},
+  async exportAll(){
+    if(!isMgr())return toast('Only the Admin can do this');
+    toast('Collecting everything… this can take a minute');
+    const T=['client_requests','order_files','profiles','clients','orders','order_parts','order_history','order_amends','order_notes','note_replies','client_notes','client_msgs','client_payments','client_assets','samples','leads','tasks','task_comments','perf_events','reviews','review_detail','self_checks','order_handoff','appts','attendance_events','day_marks','price_items','price_tiers','price_list','finance_entries','fixed_costs','salaries','payroll_adjustments','app_prefs','monthly_targets'];
+    const out={_app:'Storya',_version:'0.40.0',_at:new Date().toISOString()};let bad=[];
+    for(const n of T){
+      try{let all=[],from=0;for(;;){const q=await sb.from(n).select('*').range(from,from+999);if(q.error){bad.push(n);break}all=all.concat(q.data||[]);if(!q.data||q.data.length<1000)break;from+=1000}out[n]=all}catch(e){bad.push(n)}
+    }
+    out._skipped=bad;
+    const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='storya-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+    toast('Backup downloaded. Keep it somewhere safe (not on GitHub).');
+  },
+  hdAll:()=>{hdAll=!hdAll;render()},
+  async hdTog(t){
+    const o=+t.dataset.o,k=t.dataset.k,st=hdState(o,k);
+    if(!st){await sb.from('order_handoff').upsert({order_id:o,kind:k,state:'done',by_user:me.id,updated_at:new Date().toISOString()})}
+    else if(st==='done'){await sb.from('order_handoff').upsert({order_id:o,kind:k,state:'na',by_user:me.id,updated_at:new Date().toISOString()})}
+    else await sb.from('order_handoff').delete().eq('order_id',o).eq('kind',k);
+    const q=await sb.from('order_handoff').select('*');hand=q.error?hand:(q.data||[]);render();
+  },
+  tpCmOpen:t=>{tpCm=+t.dataset.id;render();setTimeout(()=>{const e=$('#tpcm');e&&e.focus()},50)},
+  async tpCmSend(t){
+    const id=+t.dataset.id,body=($('#tpcm').value||'').trim();if(!body)return toast('Write the comment first');
+    const y=(tpAll||[]).find(x=>x.id===id);if(!y)return;
+    const {error}=await sb.from('task_comments').insert({task_id:id,from_id:me.id,body});
+    if(error)return toast('Not allowed: '+error.message+' (run SQL 029 first)');
+    await tell([y.user_id],`💬 ${dname(me)} commented on your task "${y.title}": ${body}`);
+    tpCm=null;await tpLoad(y.user_id);toast('Comment sent');
+  },
+  async tpRetro(t){
+    const uid=t.dataset.id,day=$('#rtd').value,title=($('#rtt').value||'').trim(),oid=$('#rto').value,item=$('#rti').value;
+    if(!day||!title)return toast('Write the date and what was done');
+    const {error}=await sb.from('tasks').insert({user_id:uid,day,title,order_id:oid?+oid:null,kind:'planned',done:true,status:'done',done_at:day+'T12:00:00',retro:true,created_by:me.id});
+    if(error)return toast('Could not add: '+error.message+' (run SQL 029 first)');
+    if(item){const r=await sb.from('perf_events').insert({kind:'edit_done',user_id:uid,order_id:oid?+oid:null,meta:{item,retro:true},created_at:day+'T12:00:00'});if(r.error)toast('Task added, but it could not count: '+r.error.message)}
+    await loadAll();await tpLoad(uid);toast('Added and counted');
+  },
   tpClose:()=>{tpd=null;render()},
   tpTasks:t=>{tsel=t.dataset.id;tpd=null;tab='tasks';render()},
   async clDel(t){
@@ -4139,10 +4268,10 @@ const A={
   },
   async sendBack(t){
     const o=orders.find(x=>x.id==t.dataset.id),note=($('#rn'+o.id).value||'').trim();
-    const {error}=await sb.from('orders').update({in_review:false,review_note:note||null}).eq('id',o.id);
+    const {error}=await sb.from('orders').update({in_review:false,review_note:'Sent back'}).eq('id',o.id);
     if(error)return toast('Not allowed');
     await logPerf('sent_back',o.editor_id,o,null,{});await resetCk(o.id,null);
-    if(o.editor_id&&o.editor_id!==me.id)await tell([o.editor_id],`"${o.title}" was sent back for changes${note?': '+note:''}`);
+    if(o.editor_id&&o.editor_id!==me.id)await tell([o.editor_id],`"${o.title}" was sent back for changes`);
     await reload();
   },
   async tierAdd(){
@@ -4210,6 +4339,23 @@ const A={
   amDelLink(t){amg(+t.dataset.id).links.splice(+t.dataset.i,1);render()},
   amPick(el,id){const s=amg(id);for(const f of el.files){if(s.files.length>=8){toast('Up to 8 files');break}if(!/^(image\/|application\/pdf)/.test(f.type)){toast(f.name+': images or PDF only');continue}if(f.size>10*1024*1024){toast(f.name+' is over 10 MB');continue}s.files.push(f)}el.value='';render()},
   amDelFile(id,i){amg(id).files.splice(i,1);render()},
+  amSrc:t=>{amg(+t.dataset.id).src=t.dataset.v;render()},
+  rushOpen:t=>{window.rushO=+t.dataset.o;window.rushL=null;render()},
+  rushClose:()=>{window.rushO=null;render()},
+  rushPick:t=>{window.rushL=t.dataset.v;render()},
+  async rushGo(t){
+    const {error}=await sb.rpc('client_rush',{p_order:window.rushO,p_level:window.rushL});
+    if(error)return toast('Could not send: '+error.message);
+    window.rushO=null;await loadPortal();render();toast('Done ⚡ Your order is now a priority');
+  },
+  async cCodeSave(){
+    const a=($('#cc1').value||'').trim(),b=($('#cc2').value||'').trim();
+    if(a.length<8)return toast('Your code must be at least 8 characters');
+    if(a!==b)return toast('The two codes are not the same');
+    const {error}=await sb.auth.updateUser({password:a});
+    if(error)return toast('Could not change it: '+error.message);
+    toast('Your code was changed ✓');$('#cc1').value='';$('#cc2').value='';
+  },
   async cAmSend(t){
     const id=+t.dataset.id,s=amg(id),pts=s.pts.filter(p=>p.x.trim()),links=s.links.map(x=>x.trim()).filter(Boolean);
     if(!pts.length&&!links.length&&!s.files.length)return toast('Add at least one point, link or file');
@@ -4220,8 +4366,8 @@ const A={
       const up=await sb.storage.from('attach').upload(`${me.id}/${id}/${Date.now()}-${i}-${f.name.replace(/[^\w.\-]/g,'_')}`,f);
       if(up.error)return toast('Upload failed: '+up.error.message);paths.push(up.data.path)}
     const body=[s.cats.length?'Areas: '+s.cats.join(', '):'',...pts.map((p,i)=>`${i+1}) ${p.t.trim()?p.t.trim()+' · ':''}${p.x.trim()}`),links.length?'Links:\n'+links.map(l=>'- '+l).join('\n'):'',paths.length?'📎 '+paths.length+' attachment'+(paths.length>1?'s':''):''].filter(Boolean).join('\n');
-    const {error}=await sb.rpc('client_amends2',{p_order:id,p_part:pid,p_txt:body,p_files:paths});
-    if(error)return toast('Could not send: '+error.message+' (run SQL 026 first)');
+    const {error}=await sb.rpc('client_amends3',{p_order:id,p_part:pid,p_txt:body,p_files:paths,p_src:s.src||'client'});
+    if(error)return toast('Could not send: '+error.message+' (run SQL 029 first)');
     delete amx[id];await loadPortal();render();toast('Sent ✓ The team will start right away');
   },
   msPick(el){for(const f of el.files){if(msx.files.length>=8){toast('Up to 8 files');break}if(!/^(image\/|application\/pdf)/.test(f.type)){toast(f.name+': images or PDF only');continue}if(f.size>10*1024*1024){toast(f.name+' is over 10 MB');continue}msx.files.push(f)}el.value='';render()},
@@ -4418,10 +4564,10 @@ const A={
   },
   async partSendBack(t){
     const p=parts.find(x=>x.id==t.dataset.id),o=orders.find(x=>x.id===p.order_id),note=($('#rn'+t.dataset.k+p.id).value||'').trim();
-    const {error}=await sb.from('order_parts').update({in_review:false,review_note:note||null}).eq('id',p.id);
+    const {error}=await sb.from('order_parts').update({in_review:false,review_note:'Sent back'}).eq('id',p.id);
     if(error)return toast('Not allowed');
     await logPerf('sent_back',p.editor_id,o,p.id,{item:p.item});await resetCk(o.id,p.id);
-    if(p.editor_id&&p.editor_id!==me.id)await tell([p.editor_id],`"${o.title}" · ${ILBL(p.item)} was sent back for changes${note?': '+note:''}`);
+    if(p.editor_id&&p.editor_id!==me.id)await tell([p.editor_id],`"${o.title}" · ${ILBL(p.item)} was sent back for changes`);
     await reload();
   },
   // ----- split orders and finals -----
@@ -4695,7 +4841,7 @@ const A={
 };
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-a]');if(!t)return;
-  const LOCAL=['tab','bellTog','leadF','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks'];
+  const LOCAL=['tab','bellTog','leadF','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','rvStar','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks','tpCmOpen','hdAll','amSrc','rushOpen','rushClose','rushPick'];
   if(offline&&!LOCAL.includes(t.dataset.a))return toast('No internet. Only attendance works offline. Try again when you are connected.');
   run(()=>A[t.dataset.a](t));
 });
@@ -4716,6 +4862,8 @@ document.addEventListener('change',ev=>{
   else if(d.fp){fper=ev.target.value;render()}
   else if(d.fy){fyear=ev.target.value;render()}
   else if(d.rm){if(ev.target.value)run(async()=>{RP.m=ev.target.value;await loadReport();render()})}
+  else if(d.xp){const v=ev.target.value===''?null:+ev.target.value;run(async()=>{const {error}=await sb.from('order_amends').update({extra_price:v}).eq('id',+d.xp);if(error)return toast('Not allowed: '+error.message+' (run SQL 029 first)');await reload();toast('Saved. The client sees this price.')})}
+  else if(d.fio){const [k,id]=d.fio.split('|'),v=ev.target.value===''?null:+ev.target.value;run(async()=>{const {error}=await sb.from(k==='part'?'order_parts':'orders').update({frameio_revs:v}).eq('id',+id);if(error)return toast('Not allowed: '+error.message+' (run SQL 029 first)');await reload()})}
   else if(d.lvl)run(async()=>{const {error}=await sb.from('profiles').update({level:ev.target.value||null}).eq('id',d.lvl);if(error)return toast('Not allowed: '+error.message+' (run SQL 028 first)');await reload()});
   else if(d.sh)run(async()=>{const {error}=await sb.from('profiles').update({shift_start:ev.target.value}).eq('id',d.sh);if(error)return toast('Not allowed');await reload()})
   else if(d.ck!==undefined){const i=+d.ck;ev.target.checked?impSel.add(i):impSel.delete(i);render()}
