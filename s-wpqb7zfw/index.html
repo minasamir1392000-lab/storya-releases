@@ -514,6 +514,7 @@ async function loadAll(){
   try{const sq=perms.orders_manage?await sb.from('samples').select('*').order('sort').order('id'):{data:[]};samples=sq.error?[]:(sq.data||[]);const aq=perms.orders_manage?await sb.from('client_assets').select('*').order('id'):{data:[]};cassets=aq.error?[]:(aq.data||[])}catch(e){samples=[];cassets=[]}
   try{const rd=await sb.from('review_detail').select('*');const mp=new Map((rd.error?[]:(rd.data||[])).map(x=>[x.review_id,x]));revs.forEach(r=>{const d=mp.get(r.id);if(d){r.comments=d.comments;r.note=d.note}})}catch(e){}
   try{const q=await sb.from('self_checks').select('*').order('created_at');selfc=q.error?[]:(q.data||[])}catch(e){selfc=[]}
+  try{const d0=new Date();d0.setHours(0,0,0,0);const q=await sb.from('work_sessions').select('*').gte('last_seen',d0.toISOString()).order('started_at');wsess=q.error?[]:(q.data||[])}catch(e){wsess=[]}
   try{const q=await sb.from('order_handoff').select('*');hand=q.error?[]:(q.data||[])}catch(e){hand=[]}
   try{const q=(perms.team||perms.orders_manage)?await sb.from('task_comments').select('*').order('id'):await sb.from('task_comments').select('*').order('id');tcom=q.error?[]:(q.data||[])}catch(e){tcom=[]}
   try{const lq=perms.orders_manage?await sb.from('leads').select('*').order('id',{ascending:false}):{data:[]};leads=lq.error?[]:(lq.data||[])}catch(e){leads=[]}
@@ -529,7 +530,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.40.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.41.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1124,6 +1125,7 @@ function hdCheck(){
   if(n)notify('Before you leave 🧳',`${n} order${n>1?'s':''} still need a check: proxy, copy, export, render, upload, download.`,'today');
 }
 setInterval(()=>{try{hdCheck()}catch(e){}},60000);
+setInterval(async()=>{try{if(!me||isClient()||offline||document.hidden)return;const d0=new Date();d0.setHours(0,0,0,0);const q=await sb.from('work_sessions').select('*').gte('last_seen',d0.toISOString()).order('started_at');if(!q.error){const k=w=>w.filter(x=>!x.ended_at).map(x=>x.user_id+':'+x.order_id).join()+'|'+w.length;const before=k(wsess);wsess=q.data||[];if(before!==k(wsess)&&(tab==='team'||tab==='today')&&!document.activeElement.matches('input,textarea,select'))render()}}catch(e){}},60000);
 function reviewCard(){
   const mgr=!!perms.orders_manage,mine=r=>r.reviewer_id?(r.reviewer_id===me.id||mgr):mgr,q=[];
   orders.filter(o=>o.status==='active'&&o.in_review&&!parts.some(p=>p.order_id===o.id)&&mine(o)).forEach(o=>q.push({k:'order',id:o.id,row:o,o,what:(o.kinds||[]).join(' · ')||'Whole order'}));
@@ -1792,7 +1794,7 @@ function tasksView(){
 // ----- team as a strip of clips, person details, photos -----
 function clip(t,o={}){
   const s=stateOf(t.id).st;
-  return `<button class="clip${o.sel?' sel':''}" style="--c:${ST[s][1]}" data-a="${o.act||'tpOpen'}" data-id="${t.id}"><div class="ph">${t.photo?`<img src="${esc(t.photo)}" alt="">`:`<span class="av" style="width:72px;height:72px;font-size:30px;background:${hue(t.id)}">${esc((t.name||'?').trim()[0])}</span>`}${o.badge?`<span class="bdg">${o.badge}</span>`:''}</div><div class="nm">${esc(t.name)}<div class="mu" style="font-size:11px;font-weight:400">${esc(ST[s][0])}</div>${lvlTxt(t)||jobsTxt(t)?`<div class="mu" style="font-size:10px;font-weight:400">${esc([lvlTxt(t),jobsTxt(t)].filter(Boolean).join(' · '))}</div>`:''}</div></button>`;
+  return `<button class="clip${o.sel?' sel':''}" style="--c:${ST[s][1]}" data-a="${o.act||'tpOpen'}" data-id="${t.id}"><div class="ph">${t.photo?`<img src="${esc(t.photo)}" alt="">`:`<span class="av" style="width:72px;height:72px;font-size:30px;background:${hue(t.id)}">${esc((t.name||'?').trim()[0])}</span>`}${o.badge?`<span class="bdg">${o.badge}</span>`:''}</div><div class="nm">${esc(t.name)}<div class="mu" style="font-size:11px;font-weight:400">${esc(ST[s][0])}</div>${lvlTxt(t)||jobsTxt(t)?`<div class="mu" style="font-size:10px;font-weight:400">${esc([lvlTxt(t),jobsTxt(t)].filter(Boolean).join(' · '))}</div>`:''}${wsChip(t.id)}</div></button>`;
 }
 function teamStrip(){
   const L=team.filter(t=>t.active).sort((a,b)=>(b.role==='owner')-(a.role==='owner')||cmpS(a.name,b.name));
@@ -1814,7 +1816,9 @@ function tpTaskHist(t){
      ${tpCm===y.id?`<div class="row" style="margin:6px 0 0 22px;flex-wrap:nowrap"><input id="tpcm" placeholder="Write your comment" style="flex:1"><button class="btn sm pri" data-a="tpCmSend" data-id="${y.id}">Send</button></div>`:''}</div>`};
   const form=isMgr()&&!isMe?`<div style="border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:10px"><b>Add past work</b><div class="mu" style="font-size:12px;margin-bottom:6px">Something ${esc(t.name)} did that was never logged. It counts in the performance and the monthly ✓ boxes only. It does not touch any money.</div>
     <div class="row" style="gap:6px"><input id="rtd" type="date" value="${today()}" max="${today()}"><input id="rtt" placeholder="What was done" style="flex:2;min-width:160px"><select id="rto"><option value="">No order</option>${orders.map(o=>`<option value="${o.id}">${esc(otitle(o))}</option>`).join('')}</select><select id="rti"><option value="">Not a deliverable</option>${ITEMS.map(i=>`<option value="${i[0]}">${esc(i[1])}</option>`).join('')}</select><button class="btn sm pri" data-a="tpRetro" data-id="${t.id}">Add &amp; mark done</button></div></div>`:'';
-  return `<h3 style="margin:18px 0 8px">Tasks · ${tpAll.length}</h3>${form}${days.length?days.slice(0,45).map(d=>`<div style="margin-top:12px"><b style="font-size:13px">${d===today()?'Today':fdate(d)}</b><span class="mu" style="font-size:12px"> · ${tpAll.filter(y=>y.day===d).length}</span>${tpAll.filter(y=>y.day===d).map(one).join('')}</div>`).join(''):'<div class="mu">No tasks yet.</div>'}`;
+  const wm=wsess.filter(w=>w.user_id===t.id);
+  const wsum=wm.length?`<div class="mu" style="margin-bottom:8px">🎞 In Premiere today: <b>${fmtMin(wsMins(t.id))}</b>${[...new Set(wm.map(w=>w.order_id))].filter(Boolean).map(i=>{const o=orders.find(x=>x.id===i);return o?` · ${esc(otitle(o))}: ${fmtMin(wsMins(t.id,i))}`:''}).join('')}</div>`:'';
+  return `<h3 style="margin:18px 0 8px">Tasks · ${tpAll.length}</h3>${wsum}${form}${days.length?days.slice(0,45).map(d=>`<div style="margin-top:12px"><b style="font-size:13px">${d===today()?'Today':fdate(d)}</b><span class="mu" style="font-size:12px"> · ${tpAll.filter(y=>y.day===d).length}</span>${tpAll.filter(y=>y.day===d).map(one).join('')}</div>`).join(''):'<div class="mu">No tasks yet.</div>'}`;
 }
 function personModal(){
   const t=tm(tpd);if(!t){tpd=null;return ''}
@@ -1865,7 +1869,11 @@ function labelTables(){
 
 
 // ---------- v0.20: choose a reviewer, count review rounds and comments ----------
-let selfc=[],hand=[],tcom=[];
+let selfc=[],hand=[],tcom=[],wsess=[];
+const wsNow=uid=>wsess.find(w=>w.user_id===uid&&!w.ended_at&&Date.now()-new Date(w.last_seen).getTime()<240000);
+const wsMins=(uid,oid)=>Math.round(wsess.filter(w=>w.user_id===uid&&(oid==null||w.order_id===oid)).reduce((a,w)=>a+((w.ended_at?new Date(w.ended_at):new Date(w.last_seen))-new Date(w.started_at)),0)/60000);
+const fmtMin=m=>m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+'m';
+function wsChip(uid){const w=wsNow(uid);if(!w)return '';const o=orders.find(x=>x.id===w.order_id);return `<div style="font-size:10px;font-weight:400;color:#7FAB3D">🟢 Premiere${o?': '+esc(otitle(o)):''}</div>`}
 const canRv=()=>!!(me&&(perms.orders_manage||me.reviewer||me.role==='owner'));
 const revsOf=(k,id)=>revs.filter(r=>k==='part'?r.part_id===id:(r.part_id==null&&r.order_id===id)).sort((a,b)=>a.round-b.round);
 const reviewers=()=>team.filter(t=>t.active&&t.id!==me.id&&(t.reviewer||t.role==='owner'));
@@ -4117,7 +4125,7 @@ const A={
     if(!isMgr())return toast('Only the Admin can do this');
     toast('Collecting everything… this can take a minute');
     const T=['client_requests','order_files','profiles','clients','orders','order_parts','order_history','order_amends','order_notes','note_replies','client_notes','client_msgs','client_payments','client_assets','samples','leads','tasks','task_comments','perf_events','reviews','review_detail','self_checks','order_handoff','appts','attendance_events','day_marks','price_items','price_tiers','price_list','finance_entries','fixed_costs','salaries','payroll_adjustments','app_prefs','monthly_targets'];
-    const out={_app:'Storya',_version:'0.40.0',_at:new Date().toISOString()};let bad=[];
+    const out={_app:'Storya',_version:'0.41.0',_at:new Date().toISOString()};let bad=[];
     for(const n of T){
       try{let all=[],from=0;for(;;){const q=await sb.from(n).select('*').range(from,from+999);if(q.error){bad.push(n);break}all=all.concat(q.data||[]);if(!q.data||q.data.length<1000)break;from+=1000}out[n]=all}catch(e){bad.push(n)}
     }
