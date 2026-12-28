@@ -510,17 +510,19 @@ async function loadAll(){
   devices=dv.data||[];msgs=mq.data||[];parts=pq.data||[];reqs=rq.data||[];slips=sp.data||[];tg=tq.data||[];trips=tr.data||[];perf=pe.data||[];
   pitems=pi.data||[];rebuildItems();
   notes=nq.data||[];nreps=nrq.data||[];checks=ckq.data||[];tasks=tkq.data||[];revs=rvq.data||[];appts=apq.data||[];rems=rmq.data||[];reacts=mrq.data||[];amends=amq.data||[];prefs=Object.fromEntries((ppq.data||[]).map(x=>[x.key,x.val]));creqs=crq.data||[];
-  try{const cm=await sb.from('client_msgs').select('*').order('id');cmsgs=cm.error?[]:(cm.data||[])}catch(e){cmsgs=[]}
-  try{const sq=perms.orders_manage?await sb.from('samples').select('*').order('sort').order('id'):{data:[]};samples=sq.error?[]:(sq.data||[]);const aq=perms.orders_manage?await sb.from('client_assets').select('*').order('id'):{data:[]};cassets=aq.error?[]:(aq.data||[])}catch(e){samples=[];cassets=[]}
-  try{const rd=await sb.from('review_detail').select('*');const mp=new Map((rd.error?[]:(rd.data||[])).map(x=>[x.review_id,x]));revs.forEach(r=>{const d=mp.get(r.id);if(d){r.comments=d.comments;r.note=d.note}})}catch(e){}
-  try{const q=await sb.from('self_checks').select('*').order('created_at');selfc=q.error?[]:(q.data||[])}catch(e){selfc=[]}
-  try{const d0=new Date();d0.setHours(0,0,0,0);const q=await sb.from('work_sessions').select('*').gte('last_seen',d0.toISOString()).order('started_at');wsess=q.error?[]:(q.data||[])}catch(e){wsess=[]}
-  try{const q=await sb.from('order_handoff').select('*');hand=q.error?[]:(q.data||[])}catch(e){hand=[]}
-  try{const q=(perms.team||perms.orders_manage)?await sb.from('task_comments').select('*').order('id'):await sb.from('task_comments').select('*').order('id');tcom=q.error?[]:(q.data||[])}catch(e){tcom=[]}
-  try{const lq=perms.orders_manage?await sb.from('leads').select('*').order('id',{ascending:false}):{data:[]};leads=lq.error?[]:(lq.data||[])}catch(e){leads=[]}
-  try{const cp=await sb.from('client_payments').select('*').order('id',{ascending:false});cpays=cp.error?[]:(cp.data||[])}catch(e){cpays=[]}
-  try{const pq=await sb.from('presence').select('*');pres=pq.error?[]:(pq.data||[])}catch(e){pres=[]}
-  try{const ms0=new Date();ms0.setDate(1);ms0.setHours(0,0,0,0);const mq=await sb.from('attendance_events').select('at,kind,user_id').eq('user_id',me.id).gte('at',ms0.toISOString()).order('at');myEv=mq.data||[]}catch(e){}
+  const tails=[];
+  tails.push((async()=>{try{const cm=await sb.from('client_msgs').select('*').order('id');cmsgs=cm.error?[]:(cm.data||[])}catch(e){cmsgs=[]}})());
+  tails.push((async()=>{try{const sq=perms.orders_manage?await sb.from('samples').select('*').order('sort').order('id'):{data:[]};samples=sq.error?[]:(sq.data||[]);const aq=perms.orders_manage?await sb.from('client_assets').select('*').order('id'):{data:[]};cassets=aq.error?[]:(aq.data||[])}catch(e){samples=[];cassets=[]}})());
+  tails.push((async()=>{try{const rd=await sb.from('review_detail').select('*');const mp=new Map((rd.error?[]:(rd.data||[])).map(x=>[x.review_id,x]));revs.forEach(r=>{const d=mp.get(r.id);if(d){r.comments=d.comments;r.note=d.note}})}catch(e){}})());
+  tails.push((async()=>{try{const q=await sb.from('self_checks').select('*').order('created_at');selfc=q.error?[]:(q.data||[])}catch(e){selfc=[]}})());
+  tails.push((async()=>{try{const d0=new Date();d0.setHours(0,0,0,0);const q=await sb.from('work_sessions').select('*').gte('last_seen',d0.toISOString()).order('started_at');wsess=q.error?[]:(q.data||[])}catch(e){wsess=[]}})());
+  tails.push((async()=>{try{const q=await sb.from('order_handoff').select('*');hand=q.error?[]:(q.data||[])}catch(e){hand=[]}})());
+  tails.push((async()=>{try{const q=(perms.team||perms.orders_manage)?await sb.from('task_comments').select('*').order('id'):await sb.from('task_comments').select('*').order('id');tcom=q.error?[]:(q.data||[])}catch(e){tcom=[]}})());
+  tails.push((async()=>{try{const lq=perms.orders_manage?await sb.from('leads').select('*').order('id',{ascending:false}):{data:[]};leads=lq.error?[]:(lq.data||[])}catch(e){leads=[]}})());
+  tails.push((async()=>{try{const cp=await sb.from('client_payments').select('*').order('id',{ascending:false});cpays=cp.error?[]:(cp.data||[])}catch(e){cpays=[]}})());
+  tails.push((async()=>{try{const pq=await sb.from('presence').select('*');pres=pq.error?[]:(pq.data||[])}catch(e){pres=[]}})());
+  tails.push((async()=>{try{const ms0=new Date();ms0.setDate(1);ms0.setHours(0,0,0,0);const mq=await sb.from('attendance_events').select('at,kind,user_id').eq('user_id',me.id).gte('at',ms0.toISOString()).order('at');myEv=mq.data||[]}catch(e){}})());
+  await Promise.all(tails);
   if(F){tiers=pt.data||[];fin=f.data||[];prices=pl.data||[];fixed=fc.data||[];sal=sl.data||[];adj=ad.data||[]}
   const pend=qget();
   events=[...e.data,...pend.filter(x=>!e.data.some(d=>d.client_uid===x.client_uid))];
@@ -530,13 +532,13 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.41.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.41.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
   let tm=null;
   chan=sb.channel('live').on('postgres_changes',{event:'*',schema:'public'},(pl)=>{
-    if(pl&&pl.table==='devices')return;
+    if(pl&&(pl.table==='devices'||pl.table==='work_sessions'||pl.table==='premiere_links'))return;
     if(pl&&pl.table==='buddy_acts'){try{if(pl.eventType==='INSERT')onBuddyAct(pl.new)}catch(e){}return}
     clearTimeout(tm);tm=setTimeout(async()=>{const b=sig();await loadAll();notifyNew();notifyRequests();checkMeetings();checkNoShows();try{checkCelebrate()}catch(e){}if(sig()!==b)softRender()},800);
   }).subscribe();
@@ -4125,7 +4127,7 @@ const A={
     if(!isMgr())return toast('Only the Admin can do this');
     toast('Collecting everything… this can take a minute');
     const T=['client_requests','order_files','profiles','clients','orders','order_parts','order_history','order_amends','order_notes','note_replies','client_notes','client_msgs','client_payments','client_assets','samples','leads','tasks','task_comments','perf_events','reviews','review_detail','self_checks','order_handoff','appts','attendance_events','day_marks','price_items','price_tiers','price_list','finance_entries','fixed_costs','salaries','payroll_adjustments','app_prefs','monthly_targets'];
-    const out={_app:'Storya',_version:'0.41.0',_at:new Date().toISOString()};let bad=[];
+    const out={_app:'Storya',_version:'0.41.1',_at:new Date().toISOString()};let bad=[];
     for(const n of T){
       try{let all=[],from=0;for(;;){const q=await sb.from(n).select('*').range(from,from+999);if(q.error){bad.push(n);break}all=all.concat(q.data||[]);if(!q.data||q.data.length<1000)break;from+=1000}out[n]=all}catch(e){bad.push(n)}
     }
