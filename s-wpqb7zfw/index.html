@@ -514,6 +514,7 @@ async function loadAll(){
   tails.push((async()=>{try{const cm=await sb.from('client_msgs').select('*').order('id');cmsgs=cm.error?[]:(cm.data||[])}catch(e){cmsgs=[]}})());
   tails.push((async()=>{try{const sq=perms.orders_manage?await sb.from('samples').select('*').order('sort').order('id'):{data:[]};samples=sq.error?[]:(sq.data||[]);const aq=perms.orders_manage?await sb.from('client_assets').select('*').order('id'):{data:[]};cassets=aq.error?[]:(aq.data||[])}catch(e){samples=[];cassets=[]}})());
   tails.push((async()=>{try{const rd=await sb.from('review_detail').select('*');const mp=new Map((rd.error?[]:(rd.data||[])).map(x=>[x.review_id,x]));revs.forEach(r=>{const d=mp.get(r.id);if(d){r.comments=d.comments;r.note=d.note}})}catch(e){}})());
+  tails.push((async()=>{try{const q=await sb.from('month_reviews').select('*');mrv=q.error?[]:(q.data||[])}catch(e){mrv=[]}})());
   tails.push((async()=>{try{const q=await sb.from('self_checks').select('*').order('created_at');selfc=q.error?[]:(q.data||[])}catch(e){selfc=[]}})());
   tails.push((async()=>{try{const d0=new Date();d0.setHours(0,0,0,0);const q=await sb.from('work_sessions').select('*').gte('last_seen',d0.toISOString()).order('started_at');wsess=q.error?[]:(q.data||[])}catch(e){wsess=[]}})());
   tails.push((async()=>{try{const q=await sb.from('order_handoff').select('*');hand=q.error?[]:(q.data||[])}catch(e){hand=[]}})());
@@ -532,7 +533,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.41.3',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.42.0',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1039,8 +1040,62 @@ function performanceView(){
   const eds=team.filter(t=>t.active&&t.role!=='owner'),m=today().slice(0,7);
   const PC={name:(a,b)=>cmpS(a.name,b.name),done:(a,b)=>perfRow(b.id,m).done-perfRow(a.id,m).done,fast:(a,b)=>(perfRow(a.id,m).avg??99)-(perfRow(b.id,m).avg??99),back:(a,b)=>perfRow(b.id,m).back-perfRow(a.id,m).back,late:(a,b)=>perfRow(b.id,m).late-perfRow(a.id,m).late};
   eds.sort(PC[SORT.perf]||PC.name);
-  return `<div class="row" style="margin-bottom:14px;justify-content:flex-end">${sortSel('perf',[['name','Name A-Z'],['done','Most finished this month'],['fast','Fastest this month'],['back','Most sent back'],['late','Most after due date']])}</div>`+(eds.map(t=>perfCard(t.id,t.name)).join('')||'<div class="card mu">No editors yet.</div>');
+  return mrCard()+`<div class="row" style="margin-bottom:14px;justify-content:flex-end">${sortSel('perf',[['name','Name A-Z'],['done','Most finished this month'],['fast','Fastest this month'],['back','Most sent back'],['late','Most after due date']])}</div>`+(eds.map(t=>perfCard(t.id,t.name)).join('')||'<div class="card mu">No editors yet.</div>');
 }
+// ----- v0.42.0: month-end review for each editor -----
+let mrv=[],mrWs=[],mrM=null,mrD={};
+const prevMonth=n=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-n);return d.toLocaleDateString('en-CA').slice(0,7)};
+const mrRow=(uid,m)=>mrv.find(x=>x.user_id===uid&&x.month===m);
+const VERD={great:['⭐ Excellent','#7FAB3D'],good:['👍 Good','#2C7BE5'],improve:['🔧 Needs improvement','#E08A00']};
+async function mrLoad(){
+  try{const q=await sb.from('month_reviews').select('*');mrv=q.error?[]:(q.data||[])}catch(e){mrv=[]}
+  if(!perms.team)return;
+  const m=mrM||prevMonth(1),[y,mo]=m.split('-').map(Number);
+  try{const q=await sb.from('work_sessions').select('user_id,started_at,last_seen,ended_at').gte('started_at',new Date(y,mo-1,1).toISOString()).lt('started_at',new Date(y,mo,1).toISOString()).limit(5000);mrWs=q.error?[]:(q.data||[])}catch(e){mrWs=[]}
+  try{const q=await sb.from('month_review_private').select('*').eq('month',m);(q.data||[]).forEach(r=>{mrD[r.user_id+m]=Object.assign(mrD[r.user_id+m]||{},{note:r.note||''})})}catch(e){}
+}
+function mrStats(uid,m){
+  const r=perfRow(uid,m),sc=selfc.filter(x=>x.user_id===uid&&monthOf(x.created_at)===m&&x.rating),
+    mins=mrWs.filter(w=>w.user_id===uid&&monthOf(w.started_at)===m).reduce((a,w)=>a+((w.ended_at?new Date(w.ended_at):new Date(w.last_seen))-new Date(w.started_at)),0)/60000,
+    my=adj.filter(a=>a.user_id===uid&&a.month===m),sm=k=>my.filter(a=>a.kind===k).reduce((x,a)=>x+ +a.amount,0);
+  return {r,self:sc.length?sc.reduce((a,x)=>a+x.rating,0)/sc.length:null,hours:mins/60,bonus:sm('bonus'),cut:sm('deduction')+sm('penalty'),carry:new Set(activeUnits(uid).map(x=>x.oid)).size};
+}
+function mrDraftText(t,m){
+  const s=mrStats(t.id,m),r=s.r,d=mrD[t.id+m]||{};
+  const L=[`Hi ${dname(t)}, here is your ${monthName(m)} review.`,`You finished ${r.done} deliverable${r.done===1?'':'s'}${r.avg!=null?`, about ${r.avg.toFixed(1)} days each`:''}${r.late?`, ${r.late} after the due date`:', none after the due date'}. ${r.back?r.back+' went back for changes.':'Nothing went back for changes.'}`];
+  if(d.verdict)L.push(d.verdict==='great'?'Overall: excellent month. Thank you.':d.verdict==='good'?'Overall: a good month.':'Overall: I need to see an improvement next month.');
+  if(d.note)L.push(d.note);
+  if(s.carry)L.push(`${s.carry} order${s.carry===1?' is':'s are'} still running and move into the new month.`);
+  if(d.goal)L.push('Goal for next month: '+d.goal);
+  return L.join('\n');
+}
+function mrCard(){
+  if(!perms.team)return '';
+  const m=mrM||prevMonth(1),eds=team.filter(t=>t.active&&t.role!=='owner');
+  const body=eds.map(t=>{
+    const s=mrStats(t.id,m),r=s.r,sv=mrRow(t.id,m),d=mrD[t.id+m]||(mrD[t.id+m]={verdict:sv?sv.verdict:'',msg:sv?sv.message||'':'',goal:sv?sv.goal||'':'',note:''});
+    const f=n=>n==null?'—':n.toFixed(1);
+    return `<div style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${esc(dname(t))}</b>${sv&&sv.sent_at?`<span class="chip" style="background:${sv.ack_at?'#7FAB3D':'#4a4a55'}">${sv.ack_at?'Sent · seen ✓':'Sent · not seen yet'}</span>`:sv?'<span class="chip" style="background:#4a4a55">Draft saved</span>':''}</div>
+     <div class="mu" style="font-size:12px;margin:4px 0 8px">${r.done} finished · avg ${f(r.avg)} days · ${r.late} after due date · ${r.back} sent back of ${r.rev} reviews · ${r.rounds} review rounds · own rating ${f(s.self)}★ · Premiere ${f(s.hours)} h${s.bonus||s.cut?` · bonus ${money(s.bonus)} / cuts ${money(s.cut)}`:''} · ${s.carry} order${s.carry===1?'':'s'} still running now (move to the new month)</div>
+     <div class="row" style="gap:6px;margin-bottom:6px">${Object.keys(VERD).map(k=>`<button class="btn sm${d.verdict===k?' pri':''}" data-a="mrV" data-u="${t.id}" data-v="${k}">${VERD[k][0]}</button>`).join('')}</div>
+     <textarea rows="2" placeholder="Your private note (only you see it)" oninput="mrD['${t.id}${m}'].note=this.value" style="width:100%;margin-bottom:6px">${esc(d.note||'')}</textarea>
+     <input placeholder="Goal for next month (he will see it)" value="${esc(d.goal||'')}" oninput="mrD['${t.id}${m}'].goal=this.value" style="width:100%;margin-bottom:6px">
+     <textarea id="mm${t.id}" rows="5" placeholder="Message to ${esc(dname(t))}. Tap 'Draft from numbers' to start." oninput="mrD['${t.id}${m}'].msg=this.value" style="width:100%">${esc(d.msg||'')}</textarea>
+     <div class="row" style="margin-top:6px"><button class="btn sm" data-a="mrDraft" data-u="${t.id}">Draft from numbers</button><button class="btn sm" data-a="mrSave" data-u="${t.id}">Save</button><button class="btn sm pri" data-a="mrSave" data-u="${t.id}" data-send="1">Send to ${esc(dname(t))}</button></div></div>`}).join('');
+  return `<div class="card" style="border-color:#5B2BD1"><div class="row" style="justify-content:space-between"><h3 style="margin:0">📅 Month review · ${monthName(m)}</h3><div class="row" style="gap:6px">${[1,2,3].map(i=>`<button class="btn sm${prevMonth(i)===m?' pri':''}" data-a="mrMonth" data-m="${prevMonth(i)}">${new Date(prevMonth(i)+'-01T00:00').toLocaleDateString('en-GB',{month:'short'})}</button>`).join('')}</div></div><div class="mu" style="font-size:12px;margin:4px 0">A finished deliverable counts in the month it was finished. Orders still running move to the next month and count there.</div>${body}</div>`;
+}
+function mrMine(){
+  const L=mrv.filter(x=>x.user_id===me.id&&x.sent_at&&!x.ack_at);
+  return L.map(x=>`<div class="card" style="border-color:#5B2BD1"><h3>📅 Your ${monthName(x.month)} review</h3>${x.verdict?`<span class="chip" style="background:${VERD[x.verdict][1]}">${VERD[x.verdict][0]}</span>`:''}<div style="white-space:pre-wrap;margin:10px 0">${esc(x.message||'')}</div>${x.goal?`<div class="banner">🎯 Goal for this month: <b>${esc(x.goal)}</b></div>`:''}<button class="btn pri" data-a="mrAck" data-id="${x.id}" style="margin-top:8px">Got it</button></div>`).join('');
+}
+function mrCheck(){
+  if(!me||isClient()||offline||!perms.team)return;
+  const d=new Date();if(d.getDate()>3)return;
+  const m=prevMonth(1),k='mr_'+m;let seen=null;try{seen=localStorage.getItem(k)}catch(e){}
+  if(seen)return;try{localStorage.setItem(k,'1')}catch(e){}
+  notify('Month review 📅','A new month started. Open Performance to review each editor for '+monthName(m)+'.','performance');
+}
+setInterval(()=>{try{mrCheck()}catch(e){}},60000);
 async function loadFiles(){const r=await sb.from('order_files').select('*').eq('order_id',det).order('created_at');files=r.data||[]}
 const unread=()=>{const seen=+localStorage.getItem('msg_seen')||0;return msgs.filter(m=>m.id>seen&&m.from_user!==me.id&&(m.to_user===null||m.to_user===me.id)&&(m.kind==='chat'||m.kind==='meeting')).length};
 const okUrl=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
@@ -1254,7 +1309,7 @@ function todayView(){
   const over=s.ms>8*36e5&&(s.st==='working'||s.st==='meeting')?`<div class="banner${ok?' ok':''}">${ok?'Overtime was requested by Mina: this time will be counted.':'You are past your 8 hours to finish your own work. Mina did not request overtime, so it will not be counted.'}</div>`:'';
   let h=k+over+`<div class="card"><h3>My attendance</h3><div class="row" style="justify-content:space-between"><div><div style="font-size:18px">${pill(s.st)}</div><div class="mu" style="margin-top:4px">${s.inAt?'In at '+clock(s.inAt)+' · worked '+dur(s.ms):'Not checked in today'}${qget().length?' · offline entries waiting to sync':''}</div></div><div class="row">${b}</div></div></div>`;
   h=payBanner()+tripBanner()+billBanner()+creqCard()+cpayCard()+cmsgCard()+queueCard()+capCard()+h+tgBox(me.id)+myHoursCard();
-  h+=handoffCard()+reviewCard()+requestsCard()+noShowCard()+bonusCard()+myWorkCard()+myPartsCard()+slipCard()+(me.role!=='owner'?perfCard(me.id,'My performance'):'')+helpCard()+leaveCard();
+  h+=mrMine()+handoffCard()+reviewCard()+requestsCard()+noShowCard()+bonusCard()+myWorkCard()+myPartsCard()+slipCard()+(me.role!=='owner'?perfCard(me.id,'My performance'):'')+helpCard()+leaveCard();
   if(perms.attendance_all)h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Team right now</h3><div class="row">${selTools('today')}${sortSel('today',[['name','Name A-Z'],['status','Working first'],['checkin','Earliest check-in'],['hours','Most hours today']])}</div></div>${(VIS.today=todayTeam().map(t=>t.id))&&''}${bulk('today','<button class="btn sm" data-a="bulkOT">Request overtime</button>')}<table><tr><th>${chkAll('today')}</th><th>Name</th><th>Role</th><th>Status</th><th>Check-in</th><th>Today</th><th>Cairo</th><th></th></tr>`+
     todayTeam().map(t=>{const x=stateOf(t.id);return `<tr><td>${chk('today',t.id)}</td><td>${esc(t.name)} ${openOf(t.id).map(r=>`<span title="${esc(reqTitle(r))}" style="font-size:16px">${RK[r.kind][0]}</span>`).join('')}</td><td class="mu">${esc(jobOf(t))}</td><td>${pill(x.st)}</td><td>${x.inAt?clock(x.inAt):'—'}</td><td>${x.inAt?dur(x.ms):'—'}</td><td>${t.role==='owner'?'':ct===t.id?`<input type="date" id="ctd" value="${today()}"> <button class="btn sm pri" data-a="ctSave" data-id="${t.id}">Save</button> <button class="btn sm" data-a="ctOpen" data-id="">Cancel</button>`:`${tripsOf(t.id).map(v=>`<span class="chip" style="background:#2F7090" title="Cairo trip">✈️ ${fdate(v.day)} <a data-a="ctDel" data-id="${v.id}" style="cursor:pointer">✕</a></span> `).join('')}<button class="btn sm" data-a="ctOpen" data-id="${t.id}">✈️ Cairo trip</button>`}</td><td>${(x.st==='working'||x.st==='meeting')&&t.id!==me.id?`<button class="btn sm" data-a="otReq" data-id="${t.id}">Request overtime</button>`:''}</td></tr>`}).join('')+`</table></div>`;
   return h;
@@ -3679,7 +3734,7 @@ async function syncOrder(oid,afterDelete){
   if(o&&st!==null&&st!==o.stage)await sb.from('orders').update({stage:st}).eq('id',oid);
 }
 const A={
-  tab:async t=>{tab=t.dataset.t;if(tab==='reports'||tab==='payroll')await loadReport();render()},
+  tab:async t=>{tab=t.dataset.t;if(tab==='performance')await mrLoad();if(tab==='reports'||tab==='payroll')await loadReport();render()},
   logout:async()=>{await sb.auth.signOut();await sb.removeAllChannels();chan=null;me=null;render()},
   updInstall:()=>{if(window.storya)window.storya.updInstall()},
   updOpen:()=>{if(window.storya)window.storya.updOpen()},
@@ -4158,7 +4213,7 @@ const A={
     if(!isMgr())return toast('Only the Admin can do this');
     toast('Collecting everything… this can take a minute');
     const T=['client_requests','order_files','profiles','clients','orders','order_parts','order_history','order_amends','order_notes','note_replies','client_notes','client_msgs','client_payments','client_assets','samples','leads','tasks','task_comments','perf_events','reviews','review_detail','self_checks','order_handoff','appts','attendance_events','day_marks','price_items','price_tiers','price_list','finance_entries','fixed_costs','salaries','payroll_adjustments','app_prefs','monthly_targets'];
-    const out={_app:'Storya',_version:'0.41.3',_at:new Date().toISOString()};let bad=[];
+    const out={_app:'Storya',_version:'0.42.0',_at:new Date().toISOString()};let bad=[];
     for(const n of T){
       try{let all=[],from=0;for(;;){const q=await sb.from(n).select('*').range(from,from+999);if(q.error){bad.push(n);break}all=all.concat(q.data||[]);if(!q.data||q.data.length<1000)break;from+=1000}out[n]=all}catch(e){bad.push(n)}
     }
@@ -4176,6 +4231,21 @@ const A={
     const q=await sb.from('order_handoff').select('*');hand=q.error?hand:(q.data||[]);render();
   },
   tpCmOpen:t=>{tpCm=+t.dataset.id;render();setTimeout(()=>{const e=$('#tpcm');e&&e.focus()},50)},
+  mrV:t=>{const m=mrM||prevMonth(1),d=mrD[t.dataset.u+m]=mrD[t.dataset.u+m]||{};d.verdict=d.verdict===t.dataset.v?'':t.dataset.v;render()},
+  mrDraft:t=>{const m=mrM||prevMonth(1),tm=team.find(x=>x.id===t.dataset.u),d=mrD[t.dataset.u+m]=mrD[t.dataset.u+m]||{};d.msg=mrDraftText(tm,m);render()},
+  async mrMonth(t){mrM=t.dataset.m;await mrLoad();render()},
+  async mrSave(t){
+    const uid=t.dataset.u,m=mrM||prevMonth(1),d=mrD[uid+m]||{},send=!!t.dataset.send;
+    if(send&&!(d.msg||'').trim())return toast('Write or draft the message first');
+    const row={user_id:uid,month:m,verdict:d.verdict||null,message:(d.msg||'').trim()||null,goal:(d.goal||'').trim()||null};
+    if(send){row.sent_at=new Date().toISOString();row.ack_at=null}
+    const {error}=await sb.from('month_reviews').upsert(row,{onConflict:'user_id,month'});
+    if(error)return toast('Not allowed: '+error.message+' (run SQL 032 first)');
+    await sb.from('month_review_private').upsert({user_id:uid,month:m,note:(d.note||'').trim()||null},{onConflict:'user_id,month'});
+    if(send)await tell([uid],'📅 Your '+monthName(m)+' review is ready. Open Today to read it.');
+    await mrLoad();toast(send?'Sent':'Saved');render();
+  },
+  async mrAck(t){await sb.rpc('mr_ack',{p_id:+t.dataset.id});await mrLoad();render()},
   async tpCmSend(t){
     const id=+t.dataset.id,body=($('#tpcm').value||'').trim();if(!body)return toast('Write the comment first');
     const y=(tpAll||[]).find(x=>x.id===id);if(!y)return;
@@ -4883,7 +4953,7 @@ const A={
 };
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-a]');if(!t)return;
-  const LOCAL=['tab','bellTog','leadF','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','rvStar','rvVia','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks','tpCmOpen','hdAll','amSrc','rushOpen','rushClose','rushPick'];
+  const LOCAL=['tab','bellTog','leadF','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','rvStar','rvVia','mrV','mrDraft','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks','tpCmOpen','hdAll','amSrc','rushOpen','rushClose','rushPick'];
   if(offline&&!LOCAL.includes(t.dataset.a))return toast('No internet. Only attendance works offline. Try again when you are connected.');
   run(()=>A[t.dataset.a](t));
 });
