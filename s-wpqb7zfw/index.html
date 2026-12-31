@@ -532,7 +532,7 @@ async function loadAll(){
 const sig=()=>JSON.stringify([pres,creqs,cmsgs.length,cmsgs.filter(x=>x.from_client&&!x.read_at).length,cpays,myEv.length,prefs,appts,rems.length,reacts.length,amends.length,revs.length,notes.length,nreps.length,checks.length,tasks.length,orders,parts,reqs,msgs.length,(msgs[msgs.length-1]||{}).id,team,slips,perf.length,trips,adj,sal,tg,events.length,inbox.length,tab==='devices'?devices:0]);
 async function beat(){
   if(!me||isClient())return;
-  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.41.1',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
+  await sb.from('devices').upsert({user_id:me.id,device_name:DEV,platform:navigator.platform,app_version:'0.41.3',last_seen:new Date().toISOString()},{onConflict:'user_id,device_name'});
 }
 function subscribe(){
   if(chan)return;
@@ -1099,7 +1099,7 @@ function quickAddCard(){
 }
 function lastRv(r){const L=revsOf(r.k,r.id).filter(x=>x.result==='changes'),x=L[L.length-1];return x?` · last: ${x.comments||0} comment${x.comments===1?'':'s'}${x.note?' · '+esc(x.note):''}`:''}
 function selfOf(k,id,row){const L=selfc.filter(x=>k==='part'?x.part_id===id:(x.part_id==null&&x.order_id===(row?row.id:id)));return L[L.length-1]}
-function selfTxt(r){const x=selfOf(r.k,r.id,r.row);return x?`<div class="mu" style="font-size:12px;margin-top:2px">Editor's own check: ${'★'.repeat(x.rating||0)}${'☆'.repeat(5-(x.rating||0))} · ${x.no_more?'says no more comments are needed':'is not sure everything is perfect'}${x.note?' · '+esc(x.note):''}</div>`:''}
+function selfTxt(r){const x=selfOf(r.k,r.id,r.row);return x?`<div class="mu" style="font-size:12px;margin-top:2px">Editor's own check: ${'★'.repeat(x.rating||0)}${'☆'.repeat(5-(x.rating||0))} · ${x.no_more?'says no more comments are needed':'is not sure everything is perfect'}${x.via?' · review '+(x.via==='frameio'?'on Frame.io':'in the office'):''}${x.note?' · '+esc(x.note):''}</div>`:''}
 // ----- v0.40: "Before you leave" (proxy, copy, export, render, upload, download) -----
 const HDK=[['proxy','Proxy'],['copy','Copy'],['export','Export'],['render','Render'],['upload','Upload'],['download','Download']];
 let hdAll=false;
@@ -1223,7 +1223,7 @@ function stageBar(s){return `<div class="bar">${STAGES.map((_,i)=>`<i style="${i
 function myWorkCard(){
   const all=orders.filter(o=>o.status==='active'&&o.editor_id===me.id&&!parts.some(p=>p.order_id===o.id)).sort((a,b)=>(!!b.priority-!!a.priority)||(a.due_date||'9999').localeCompare(b.due_date||'9999'));
   const run=all.filter(o=>!o.hold_reason&&!o.in_review),held=all.filter(o=>o.hold_reason),rev=all.filter(o=>o.in_review);
-  const info=o=>roleLine(o,'order')+`<div class="mu" style="margin-top:6px">${esc((o.kinds||[]).join(' · ')||'No deliverables listed')} · Stage: ${STAGES[o.stage]} · Due ${fdate(o.due_date)}${o.wedding_date?' · Wedding '+fdate(o.wedding_date):''}</div>${o.notes?`<div style="margin-top:6px">${esc(o.notes)}</div>`:''}`;
+  const info=o=>roleLine(o,'order')+`<div class="mu" style="margin-top:6px">${esc((o.kinds||[]).join(' · ')||'No deliverables listed')} · Stage: ${stg(o)} · Due ${fdate(o.due_date)}${o.wedding_date?' · Wedding '+fdate(o.wedding_date):''}</div>${o.notes?`<div style="margin-top:6px">${esc(o.notes)}</div>`:''}`;
   const head=(o,chip,col)=>`<div class="row" style="justify-content:space-between"><div><span class="chip" style="background:${col}">${chip}</span> <b style="margin-left:8px">${esc(otitle(o))}</b></div><div class="row"><button class="btn sm" data-a="openOrder" data-id="${o.id}">Details &amp; files</button><button class="btn sm" data-a="copyOrder" data-id="${o.id}">Copy details</button></div></div>`+amTxt('order',o.id);
   const mm=today().slice(0,7),doneN=[...orders,...parts].filter(x=>x.editing_by===me.id&&(x.editing_done_at||'').startsWith(mm)).length;
   let h=`<div class="card"><h3>My work <span class="mu" style="font-weight:400;font-size:13px">· editing finished this month: ${doneN}</span></h3>`;
@@ -1306,9 +1306,9 @@ function ordersView(){
     else if(p){
       if(p.done)pa='<span class="chip" style="background:#7FAB3D">✓ Finished</span>'+(mgr&&o.stage>=7&&arr.findIndex(x=>x.o.id===o.id)===idx?` <button class="btn sm pri" data-a="deliver" data-id="${o.id}">Mark delivered</button>`:'');
       else if(p.in_review)pa='<span class="chip" style="background:#5B2BD1">In review</span>';
-      else if(canP)pa=p.stage===3&&p.editor_id===me.id?`<button class="btn sm pri" data-a="rvOpen" data-k="part" data-id="${p.id}">Ready for review</button>`:p.stage===4?colorBtn('part',p.id):p.stage>=7?`<button class="btn sm pri" data-a="partDone" data-id="${p.id}">Finish</button>`:`${p.stage>0?`<button class="btn sm" data-a="partAdv" data-id="${p.id}" data-d="-1">Back</button> `:''}<button class="btn sm pri" data-a="partAdv" data-id="${p.id}" data-d="1">Next stage</button>`;
+      else if(canP)pa=p.stage===3&&p.editor_id===me.id?`<button class="btn sm pri" data-a="rvOpen" data-k="part" data-id="${p.id}">Ready for review</button>`:p.stage===4?colorBtn('part',p.id):p.stage>=7?`<button class="btn sm pri" data-a="partDone" data-id="${p.id}">Finish</button>`:`${p.stage>0?`<button class="btn sm" data-a="partAdv" data-id="${p.id}" data-d="-1">Back</button> `:''}<button class="btn sm pri" data-a="partAdv" data-id="${p.id}" data-d="1">Next stage</button>${p.stage===6?' '+finBtn('part',p.id):''}`;
     }else if(o.in_review)pa='<span class="chip" style="background:#5B2BD1">In review</span>';
-    else if(canP)pa=o.stage===3&&o.editor_id===me.id?`<button class="btn sm pri" data-a="rvOpen" data-k="order" data-id="${o.id}">Ready for review</button>`:o.stage===4?colorBtn('order',o.id):o.stage>=7?(mgr?`<button class="btn sm pri" data-a="deliver" data-id="${o.id}">Mark delivered</button>`:''):`${o.stage>0?`<button class="btn sm" data-a="adv" data-id="${o.id}" data-d="-1">Back</button> `:''}<button class="btn sm pri" data-a="adv" data-id="${o.id}" data-d="1">Next stage</button>`;
+    else if(canP)pa=o.stage===3&&o.editor_id===me.id?`<button class="btn sm pri" data-a="rvOpen" data-k="order" data-id="${o.id}">Ready for review</button>`:o.stage===4?colorBtn('order',o.id):o.stage>=7?(mgr?`<button class="btn sm pri" data-a="deliver" data-id="${o.id}">Mark delivered</button>`:''):`${o.stage>0?`<button class="btn sm" data-a="adv" data-id="${o.id}" data-d="-1">Back</button> `:''}<button class="btn sm pri" data-a="adv" data-id="${o.id}" data-d="1">Next stage</button>${o.stage===6?' '+finBtn('order',o.id):''}`;
     const pr=mgr&&act?` <button class="btn sm" data-a="prio" data-id="${o.id}" title="${o.priority?'Remove priority':'Make it a priority: everyone on it is notified'}">${o.priority?'🔥':'☆'}</button>`:'';
     const del=mgr&&!p?` <button class="btn sm" data-a="delOrder" data-id="${o.id}" title="Delete this order" style="color:#ef5b5b">🗑️</button>`:'';
     const label=p?ILBL(p.item):((o.kinds||[]).join(' · ')||'Order');
@@ -1332,7 +1332,7 @@ function ordersView(){
   cl.sort((a,b)=>((b.late+b.pr>0)-(a.late+a.pr>0))||cmpS(cname(a.cid),cname(b.cid)));
   const stateChip=x=>{const o=x.o;if(o.status!=='active')return `<span class="chip" style="background:#6b6b78">${o.status==='delivered'?'Delivered':'Closed'}</span>`;
     const ps=x.us.filter(u=>u.p);
-    if(!ps.length)return o.in_review?'<span class="chip" style="background:#5B2BD1">In review</span>':`<span class="chip" style="background:${COL[o.stage]}">${STAGES[o.stage]}</span>`;
+    if(!ps.length)return o.in_review?'<span class="chip" style="background:#5B2BD1">In review</span>':`<span class="chip" style="background:${COL[o.stage]}">${stg(o)}</span>`;
     const dn=ps.filter(u=>u.p.done).length,rv=ps.filter(u=>u.p.in_review).length;
     return `<span class="chip" style="background:#3F8EB5">${ps.length} parts · ${dn} done${rv?' · '+rv+' in review':''}</span>`};
   const openC=c=>cxs[c.cid]!=null?cxs[c.cid]:(cl.length<=3||c.late+c.pr>0);
@@ -1450,7 +1450,9 @@ function devicesView(){
 // ---------- new views: parts, help, requests, leave, billing ----------
 function edSel(id,cur,extra){return `<select ${id}>${'<option value="">—</option>'}${team.filter(t=>t.active).map(t=>`<option value="${t.id}"${t.id===cur?' selected':''}>${esc(t.name)}</option>`).join('')}</select>`}
 const rowOf=(k,id)=>k==='part'?parts.find(x=>x.id===id):orders.find(x=>x.id===id);
-const colorBtn=(k,id)=>`<button class="btn sm pri" data-a="colorOpen" data-k="${k}" data-id="${id}">✔ Coloring done</button>`;
+const colorBtn=(k,id)=>`<button class="btn sm pri" data-a="colorOpen" data-k="${k}" data-id="${id}">✔ Coloring done</button> <button class="btn sm" data-a="rvOpen" data-k="${k}" data-id="${id}">Review after coloring</button> <button class="btn sm" data-a="colorSkip" data-k="${k}" data-id="${id}">Skip coloring</button>`;
+const stg=o=>STAGES[o.stage]+((o.stage===6||o.stage===7)&&o.final_upload?' (final)':'')+(o.stage===5&&o.color_skipped?' · no coloring':'');
+const finBtn=(k,id)=>`<button class="btn sm" data-a="finalUp" data-k="${k}" data-id="${id}">Final upload (after client comments)</button>`;
 // what is on this person, and which phase they own
 function scopeOf(row,k){return k==='part'?ILBL(row.item):((orders.find(o=>o.id===row.id)||{}).kinds||[]).join(' · ')||'The whole order'}
 function roleLine(row,k){
@@ -1494,7 +1496,7 @@ function myPartsCard(){
     if(p.brief_ok===false)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}${briefBlock(p,'part',o)}</div>`;
     if(p.in_review)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}<div class="mu" style="margin-top:8px">Waiting for ${esc(ename(p.reviewer_id)||'the manager')} to review (review #${revsOf('part',p.id).length+1}).</div></div>`;
     if(p.hold_reason)return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}<div class="row" style="margin-top:8px;justify-content:space-between"><span><span class="chip" style="background:#D2652A">On hold</span> ${esc(p.hold_reason)}</span><button class="btn sm pri" data-a="partResume" data-id="${p.id}">Resume</button></div></div>`;
-    const next=p.stage===3?`<button class="btn sm pri" data-a="rvOpen" data-k="part" data-id="${p.id}">Ready for review</button>`:p.stage===4?colorBtn('part',p.id):p.stage===5?`<button class="btn sm pri" data-a="partAdv" data-id="${p.id}" data-d="1">Final watch &amp; quality check</button>`:p.stage>=7?`<button class="btn sm pri" data-a="partDone" data-id="${p.id}">Part finished</button>`:`<button class="btn sm pri" data-a="partAdv" data-id="${p.id}" data-d="1">Next stage</button>`;
+    const next=p.stage===3?`<button class="btn sm pri" data-a="rvOpen" data-k="part" data-id="${p.id}">Ready for review</button>`:p.stage===4?colorBtn('part',p.id):p.stage===5?`<button class="btn sm pri" data-a="partAdv" data-id="${p.id}" data-d="1">Final watch &amp; quality check</button>`:p.stage>=7?`<button class="btn sm pri" data-a="partDone" data-id="${p.id}">Part finished</button>`:`<button class="btn sm pri" data-a="partAdv" data-id="${p.id}" data-d="1">Next stage</button>${p.stage===6?' '+finBtn('part',p.id):''}`;
     return `<div style="padding:12px 0;${i?'border-top:1px solid var(--line)':''}">${head}<div class="row" style="margin-top:10px"><input id="pp${p.id}" placeholder="Stuck? write why, then Pause" style="flex:1"><button class="btn sm" data-a="partPause" data-id="${p.id}">Pause</button>${next}</div></div>`;
   }).join('')+`</div>`;
 }
@@ -1540,6 +1542,24 @@ function billBanner(){
   return `<div class="banner ok" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span>💰 ${q.length} finished order${q.length>1?'s are':' is'} waiting to be billed · ${money(tot)}</span><button class="btn sm pri" data-a="tab" data-t="finance">Open billing</button></div>`;
 }
 const billedNoIncome=()=>orders.filter(o=>o.billed&&(o.billed_at||'').startsWith(fmonth)&&!fin.some(f=>(f.category||'').startsWith('Order #'+o.id+' ')));
+// ----- v0.41.2: break-even meter. Fixed monthly cost vs revenue, in boxes of 1,000 -----
+function beCard(){
+  const m=(fper==='month'&&fmonth)?fmonth:new Date().toLocaleDateString('en-CA').slice(0,7);
+  const fixed=prefNum('breakeven',45000),unit=prefNum('be_unit',1000)||1000;
+  const val=o=>o.price!=null?+o.price:orderCost(o).total;
+  const dl=orders.filter(o=>o.status==='delivered'&&(o.finished_at||'').startsWith(m)).reduce((a,o)=>a+val(o),0);
+  const pd=fin.filter(x=>x.kind==='client_payment'&&(x.currency||'EGP')==='EGP'&&(x.entry_date||'').startsWith(m)).reduce((a,x)=>a+(+x.amount||0),0);
+  const fm=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:0});
+  const need=Math.ceil(fixed/unit);
+  const meter=(title,rev)=>{
+    const got=Math.floor(rev/unit),over=rev-fixed,tot=Math.max(need,got);
+    let boxes='';for(let i=0;i<tot;i++){boxes+=`<span title="${fm((i+1)*unit)}" style="display:inline-block;width:16px;height:16px;border-radius:3px;margin:2px;background:${i<got?(i<need?'#D2652A':'#7FAB3D'):'#2a2a31'}"></span>`}
+    return `<div style="margin-top:10px"><b>${title}</b> <span class="mu">${fm(rev)} EGP</span><div style="margin-top:4px">${boxes}</div>
+      <div style="margin-top:4px;font-size:13px">${over>=0?`<span style="color:#7FAB3D"><b>Covered ✓</b> · profit so far <b>${fm(over)}</b> EGP</span>`:`${got} of ${need} boxes · <b>${fm(-over)}</b> EGP to go (about ${Math.ceil(-over/unit)} more box${Math.ceil(-over/unit)===1?'':'es'})`}</div></div>`};
+  return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Break-even · ${m}</h3><span class="mu">Fixed costs ${fm(fixed)} EGP · 1 box = ${fm(unit)} EGP</span></div>
+    ${meter('Delivered',dl)}${meter('Paid',pd)}
+    <div class="mu" style="font-size:12px;margin-top:8px">Orange boxes pay the fixed costs. Green boxes are profit. Emergency costs are not subtracted here.</div></div>`;
+}
 function financeExtras(){
   const q=orders.filter(o=>o.status==='delivered'&&!o.billed).sort((a,b)=>(a.finished_at||'').localeCompare(b.finished_at||''));
   const val=o=>o.price!=null?+o.price:orderCost(o).total;
@@ -1556,7 +1576,7 @@ function financeExtras(){
   const qt=q.length?`<div class="card" style="border-color:#7FAB3D"><h3>Finished · waiting to be billed · ${q.length}</h3><table><tr><th>Client</th><th>Order</th><th>Price breakdown</th><th>Amount (EGP)</th><th></th></tr>${q.map(o=>{const c=orderCost(o);return `<tr><td>${esc(cname(o.client_id))}<div class="mu" style="font-size:12px">${esc(tierName(tierOf(o.client_id)))} prices</div></td><td>${esc(o.title)}<div class="mu" style="font-size:12px">Finished ${o.finished_at?fdate(o.finished_at.slice(0,10)):''}</div></td><td class="mu" style="font-size:12px">${c.lines.map(l=>`${esc(l.label)}: ${l.missing?'<span class="late">? set price</span>':l.price}`).join('<br>')||'<span class="late">No deliverables listed</span>'}</td><td><input id="bp${o.id}" type="number" value="${val(o)}" style="width:110px"></td><td><button class="btn sm pri" data-a="bill" data-id="${o.id}">Mark billed</button></td></tr>`}).join('')}</table></div>`:`<div class="card"><h3>Billing queue</h3><div class="mu">Nothing is waiting. Finished orders show up here until you mark them billed.</div></div>`;
   const miss=billedNoIncome();
   const sy=miss.length?`<div class="banner" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span>${miss.length} billed order${miss.length>1?'s have':' has'} no income entry yet (${money(miss.reduce((a,o)=>a+(o.price!=null?+o.price:orderCost(o).total),0))}).</span><button class="btn sm pri" data-a="syncBilled">Add them to income</button></div>`:'';
-  return kp+sy+qt;
+  return beCard()+kp+sy+qt;
 }
 
 // ---------- sorting and select-all, shared by every tab ----------
@@ -1887,6 +1907,7 @@ function rvModal(){
    <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px"><b>Your own check first</b><div class="mu" style="font-size:12px;margin:2px 0 8px">How good is your work right now? Be honest. Only the reviewer and the Admin see this.</div>
     <div class="row" style="gap:4px">${[1,2,3,4,5].map(i=>`<button class="btn sm${(rv.rate||0)>=i?' pri':''}" data-a="rvStar" data-v="${i}" style="font-size:18px;padding:4px 10px">★</button>`).join('')}</div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" ${rv.nomore?'checked':''} onchange="rv.nomore=this.checked"> I checked everything. I don't expect more comments.</label>
+    <div class="mu" style="font-size:12px;margin-top:10px">How will it be reviewed?</div><div class="row" style="gap:6px"><button class="btn sm${rv.via==='office'?' pri':''}" data-a="rvVia" data-v="office">In the office (face to face)</button><button class="btn sm${rv.via==='frameio'?' pri':''}" data-a="rvVia" data-v="frameio">On Frame.io</button></div>
     <input placeholder="Anything the reviewer should know (optional)" value="${esc(rv.note||'')}" oninput="rv.note=this.value" style="width:100%;margin-top:8px"></div>
    ${L.length?L.map(t=>`<button class="btn" style="display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:10px 14px" data-a="rvPick" data-id="${t.id}">${av(t,34)}<b>${esc(dname(t))}</b></button>`).join(''):'<div class="banner">No reviewers are set up yet. Ask the Admin to switch on "Can review" for someone in the Team tab.</div>'}
    <div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn" data-a="rvClose">Cancel</button></div></div></div>`;
@@ -2138,7 +2159,7 @@ function secView(){
    <div class="card"><h3>Today's timeline</h3>${TL.length?TL.map(x=>`<div class="apr"><div><b>${hm12(x.t)}</b> · ${x.h}</div>${x.t<hhmm(nm)?'<span class="mu">passed</span>':''}</div>`).join(''):'<div class="mu">No appointments or reminders today.</div>'}<div style="margin-top:10px"><button class="btn sm" data-a="tab" data-t="sched">Open My schedule</button></div></div>
    <div class="card"><h3>Needs you · ${its.length}</h3>${its.map((x,i)=>`<div class="apr"><div>${i+1}. ${x.icon} ${esc(x.text)}</div><button class="btn sm" data-a="tab" data-t="${x.tab}">Open</button></div>`).join('')||'<div class="mu">All clear.</div>'}</div>
    ${absent.length?`<div class="card"><h3>Not checked in yet</h3>${absent.map(t=>`<div>${av(t,24)} ${esc(dname(t))} <span class="mu">· shift ${hhmm(shiftOf(t))}</span></div>`).join('')}</div>`:''}
-   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Office capacity: from <input type="number" min="1" max="200" data-pref="cap_min" value="${prefNum('cap_min',20)}" style="width:70px"> to <input type="number" min="1" max="200" data-pref="cap_max" value="${prefNum('cap_max',30)}" style="width:70px"> orders a month</label><label class="mu">Rush fee: faster <input type="number" min="0" max="200" data-pref="fee_fast" value="${prefNum('fee_fast',20)}" style="width:70px">% · fastest <input type="number" min="0" max="200" data-pref="fee_fastest" value="${prefNum('fee_fastest',40)}" style="width:70px">%</label><label class="mu">Buddy actions <select data-prefs="buddy_acts"><option value="1"${buddyOn()?' selected':''}>On</option><option value="0"${buddyOn()?'':' selected'}>⛔ Stopped for everyone</option></select></label><label class="mu">Celebration sound link <input type="url" data-prefs="celebrate_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.celebrate_sound||'')}" style="width:210px"></label><label class="mu">Party song link <input type="url" data-prefs="party_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.party_sound||'')}" style="width:210px"></label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label><label class="mu">"Before you leave" reminder from (hour, 0-23) <input type="number" min="0" max="23" step="1" data-pref="leave_hour" value="${hdHour()}" style="width:70px"></label><button class="btn" data-a="exportAll">💾 Download a backup of everything</button></div>
+   <div class="card"><h3>Settings</h3><div class="row"><label class="mu">Extra safety days on every deadline <input type="number" min="0" max="10" step="1" data-pref="buffer_days" value="${prefNum('buffer_days',1)}" style="width:70px"></label><label class="mu">Office capacity: from <input type="number" min="1" max="200" data-pref="cap_min" value="${prefNum('cap_min',20)}" style="width:70px"> to <input type="number" min="1" max="200" data-pref="cap_max" value="${prefNum('cap_max',30)}" style="width:70px"> orders a month</label><label class="mu">Rush fee: faster <input type="number" min="0" max="200" data-pref="fee_fast" value="${prefNum('fee_fast',20)}" style="width:70px">% · fastest <input type="number" min="0" max="200" data-pref="fee_fastest" value="${prefNum('fee_fastest',40)}" style="width:70px">%</label><label class="mu">Buddy actions <select data-prefs="buddy_acts"><option value="1"${buddyOn()?' selected':''}>On</option><option value="0"${buddyOn()?'':' selected'}>⛔ Stopped for everyone</option></select></label><label class="mu">Celebration sound link <input type="url" data-prefs="celebrate_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.celebrate_sound||'')}" style="width:210px"></label><label class="mu">Party song link <input type="url" data-prefs="party_sound" placeholder="https://… (mp3, optional)" value="${esc(prefs.party_sound||'')}" style="width:210px"></label><label class="mu">Payday (day of the month) <input type="number" min="1" max="28" step="1" data-pref="payday" value="${prefNum('payday',1)}" style="width:70px"></label><label class="mu">Monthly fixed costs (EGP) <input type="number" min="0" step="500" data-pref="breakeven" value="${prefNum('breakeven',45000)}" style="width:100px"></label><label class="mu">"Before you leave" reminder from (hour, 0-23) <input type="number" min="0" max="23" step="1" data-pref="leave_hour" value="${hdHour()}" style="width:70px"></label><button class="btn" data-a="exportAll">💾 Download a backup of everything</button></div>
    <div class="mu" style="font-size:12px;margin-top:8px">Deadline = the day you received the order + the working days of the deliverable (set in Price lists) + the safety days. Fridays are not counted. You can still set a manual deadline inside any order.</div></div>`;
 }
 // ----- reminders tab + own events -----
@@ -3678,6 +3699,15 @@ const A={
     await sb.from('order_history').insert({order_id:o.id,stage:s,editor_id:o.editor_id});
     await reload();
   },
+  async finalUp(t){
+    const k=t.dataset.k,row=rowOf(k,+t.dataset.id);if(!row)return;
+    const tb=k==='part'?'order_parts':'orders',oid=k==='part'?row.order_id:row.id;
+    const {error}=await sb.from(tb).update({stage:7,final_upload:true}).eq('id',row.id);
+    if(error)return toast('Not allowed: '+error.message+' (run SQL 031 first)');
+    await sb.from('order_history').insert({order_id:oid,stage:7,editor_id:row.editor_id,note:'Final upload after client comments'+(k==='part'?': '+ILBL(row.item):'')});
+    if(k==='part')await syncOrder(oid);
+    await reload();
+  },
   async deliver(t){
     const o=orders.find(x=>x.id==t.dataset.id);
     if(!t.link&&!o.delivery_link&&!o.delivery_method&&!parts.some(x=>x.order_id===o.id)){dlk={k:'order',id:o.id};render();return}
@@ -4022,14 +4052,15 @@ const A={
     toast('Profile saved ✓');await reload();
   },
   // ----- reviews: choose the reviewer, count rounds and comments -----
-  rvOpen:t=>{rv={k:t.dataset.k,id:+t.dataset.id,rate:0,nomore:false,note:''};render()},
+  rvOpen:t=>{rv={k:t.dataset.k,id:+t.dataset.id,rate:0,nomore:false,note:'',via:'office'};render()},
+  rvVia:t=>{rv.via=t.dataset.v;render()},
   rvStar:t=>{rv.rate=+t.dataset.v;render()},
   rvClose:()=>{rv=null;render()},
   async rvPick(t){
     if(!(t.__amr)&&amrGate('rvPick',rv.k,rv.id,t))return;
     if(!rv.rate)return toast('Give your own work a rating first (tap the stars)');
     const row=rowOf(rv.k,rv.id),rid=t.dataset.id,o=rv.k==='part'?orders.find(x=>x.id===row.order_id):row,n=revsOf(rv.k,rv.id).length+1;
-    try{await sb.from('self_checks').insert({order_id:o.id,part_id:rv.k==='part'?row.id:null,rating:rv.rate,no_more:!!rv.nomore,note:(rv.note||'').trim()||null})}catch(e){}
+    try{await sb.from('self_checks').insert({order_id:o.id,part_id:rv.k==='part'?row.id:null,rating:rv.rate,no_more:!!rv.nomore,note:(rv.note||'').trim()||null,via:rv.via||'office'})}catch(e){}
     const {error}=await sb.from(rv.k==='part'?'order_parts':'orders').update({in_review:true,reviewer_id:rid,review_note:null,hold_reason:null}).eq('id',row.id);
     if(error)return toast('Not allowed: '+error.message+' (run SQL 011 first)');
     await logPerf('review',row.editor_id,o,rv.k==='part'?row.id:null,{item:row.item,round:n});
@@ -4127,7 +4158,7 @@ const A={
     if(!isMgr())return toast('Only the Admin can do this');
     toast('Collecting everything… this can take a minute');
     const T=['client_requests','order_files','profiles','clients','orders','order_parts','order_history','order_amends','order_notes','note_replies','client_notes','client_msgs','client_payments','client_assets','samples','leads','tasks','task_comments','perf_events','reviews','review_detail','self_checks','order_handoff','appts','attendance_events','day_marks','price_items','price_tiers','price_list','finance_entries','fixed_costs','salaries','payroll_adjustments','app_prefs','monthly_targets'];
-    const out={_app:'Storya',_version:'0.41.1',_at:new Date().toISOString()};let bad=[];
+    const out={_app:'Storya',_version:'0.41.3',_at:new Date().toISOString()};let bad=[];
     for(const n of T){
       try{let all=[],from=0;for(;;){const q=await sb.from(n).select('*').range(from,from+999);if(q.error){bad.push(n);break}all=all.concat(q.data||[]);if(!q.data||q.data.length<1000)break;from+=1000}out[n]=all}catch(e){bad.push(n)}
     }
@@ -4649,22 +4680,23 @@ const A={
   },
   colorOpen:t=>{cd={k:t.dataset.k,id:+t.dataset.id};render()},
   colorClose:()=>{cd=null;render()},
+  colorSkip:t=>{if(!confirm('Skip coloring for this one? It goes straight to Finals.'))return;cd={k:t.dataset.k,id:+t.dataset.id,skip:true};A.colorGo()},
   async colorGo(){
-    const row=rowOf(cd.k,cd.id),e=$('#cde').value,brief=$('#cdb').value.trim();
+    const row=rowOf(cd.k,cd.id),sk=!!cd.skip,e=sk?'':$('#cde').value,brief=sk?'':$('#cdb').value.trim();
     if(e&&brief.length<20)return toast('Write a short brief first so the next editor does not start blind');
     const o=cd.k==='part'?orders.find(x=>x.id===row.order_id):row;
     const st0=o.received_at||o.created_at,days=st0?Math.round(workDays(st0,new Date())*10)/10:null;
     const late=!!(o.due_date&&today()>o.due_date),its=cd.k==='part'?[row.item]:(itemsOfKinds(o.kinds).map(x=>x.item).filter(Boolean));
     for(const it of (its.length?its:[null]))await logPerf('edit_done',row.editor_id||me.id,o,cd.k==='part'?row.id:null,{item:it,days,late});
-    const upd={stage:5,hold_reason:null,editing_by:row.editor_id||me.id,editing_done_at:new Date().toISOString()};
+    const upd={stage:5,hold_reason:null,...(sk?{color_skipped:true}:{}),editing_by:row.editor_id||me.id,editing_done_at:new Date().toISOString()};
     if(e){Object.assign(upd,{editor_id:e,handover_from:row.editor_id||me.id,handover_brief:brief,brief_ok:false})}
     else Object.assign(upd,{handover_from:null,handover_brief:null,brief_ok:true});
     const {error}=await sb.from(cd.k==='part'?'order_parts':'orders').update(upd).eq('id',row.id);
     if(error)return toast('Not allowed: '+error.message);
-    await sb.from('order_history').insert({order_id:o.id,stage:5,editor_id:e||row.editor_id,note:(e?'Handed to Finals: ':'Coloring done, same editor does Finals: ')+scopeOf(row,cd.k)});
+    await sb.from('order_history').insert({order_id:o.id,stage:5,editor_id:e||row.editor_id,note:(sk?'Coloring skipped: ':e?'Handed to Finals: ':'Coloring done, same editor does Finals: ')+scopeOf(row,cd.k)});
     if(e)await tell([e],`📦 Finals for "${o.title}" (${scopeOf(row,cd.k)}) were handed to you by ${ename(row.editor_id||me.id)}.\nBrief:\n${brief}`);
     const oid=o.id;cd=null;
-    toast(e?'Handed over to '+ename(e)+'. Your editing part is counted as finished.':'Coloring done. Counted as finished editing.');
+    toast(sk?'Coloring skipped. Now in Finals.':e?'Handed over to '+ename(e)+'. Your editing part is counted as finished.':'Coloring done. Counted as finished editing.');
     await syncOrder(oid);await reload();
   },
   async briefOk(t){
@@ -4851,7 +4883,7 @@ const A={
 };
 document.addEventListener('click',ev=>{
   const t=ev.target.closest('[data-a]');if(!t)return;
-  const LOCAL=['tab','bellTog','leadF','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','rvStar','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks','tpCmOpen','hdAll','amSrc','rushOpen','rushClose','rushPick'];
+  const LOCAL=['tab','bellTog','leadF','punch','logout','closeOrder','colorClose','helpOpen','helpClose','leaveOpen','leaveClose','inboxDismiss','inboxClear','nbAdd','nbDel','payOpen','ctOpen','copyOrder','copyCodes','qaClear','impAll','impNone','ftab','mt','closeCode','selAll','selNone','noShowWait','bonusLater','updInstall','updOpen','ptGo','xpTog','emoTog','emoAdd','rbTog','thTop','thBot','rmPre','amClose','apTime','pfAdd','pwToggle','rvOpen','rvClose','rvStar','rvVia','coPlan','coOther','coAdd','coDel','coClose','coGo','ckYes','ckNo','ckAgain','ckClose','tsel','tpOpen','tpClose','tpTasks','tpCmOpen','hdAll','amSrc','rushOpen','rushClose','rushPick'];
   if(offline&&!LOCAL.includes(t.dataset.a))return toast('No internet. Only attendance works offline. Try again when you are connected.');
   run(()=>A[t.dataset.a](t));
 });
